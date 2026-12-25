@@ -10,6 +10,16 @@
 </div>
 <!-- via54Lab-brand-header:end -->
 
+<!-- via54Lab-growth-cta:start -->
+<p align="center">
+  <a href="https://via54.net/index/project-via54adideahub.html"><strong>🚀 项目详情页</strong></a> · 
+  <a href="https://via54.net/index/blog/socialroi-vs-chanmama-huitun-traditional-seo.html"><strong>📖 内容增长横评</strong></a> · 
+  <a href="https://via54.net/mcp"><strong>🔌 MCP Index</strong></a> · 
+  <a href="https://via54.net/index/services.html?utm_source=github&utm_medium=readme&utm_campaign=via54ADIdeahub"><strong>🛠️ 私有化部署 / 定制开发评估（30秒测算）</strong></a>
+</p>
+<p align="center"><sub>Enterprise private deployment, RAG tuning &amp; custom MCP integration — <a href="https://via54.net/index/services.html?utm_source=github&utm_medium=readme&utm_campaign=via54ADIdeahub">get a 30s estimate &amp; full source code delivery on via54.net</a>.</sub></p>
+<!-- via54Lab-growth-cta:end -->
+
 <div align="center">
 
 # 🌌 via54ADIdeahub — 智能广告创意全案与大师级语言炼金引擎
