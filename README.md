@@ -21,7 +21,7 @@
 <!-- via54Lab-growth-cta:end -->
 
 <!-- via54Lab-tagline:start -->
-> **把获奖广告拆成公式，改稿顺手，发前安心。**
+> **把获奖广告拆成公式，写稿更有底气，发前更安心。**
 >
 > *Award-winning ad craft, distilled into formulas you can actually use.*
 <!-- via54Lab-tagline:end -->
