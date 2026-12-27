@@ -17,8 +17,14 @@
   <a href="https://via54.net/mcp"><strong>🔌 MCP Index</strong></a> · 
   <a href="https://via54.net/index/services.html?utm_source=github&utm_medium=readme&utm_campaign=via54ADIdeahub"><strong>🛠️ 私有化部署 / 定制开发评估（30秒测算）</strong></a>
 </p>
-<p align="center"><sub>Enterprise private deployment, RAG tuning &amp; custom MCP integration — <a href="https://via54.net/index/services.html?utm_source=github&utm_medium=readme&utm_campaign=via54ADIdeahub">get a 30s estimate &amp; full source code delivery on via54.net</a>.</sub></p>
+<p align="center"><sub>Want this running behind your firewall in 2–4 weeks? — <a href="https://via54.net/index/services.html?utm_source=github&utm_medium=readme&utm_campaign=via54ADIdeahub">get a 30s estimate &amp; full source code delivery on via54.net</a>.</sub></p>
 <!-- via54Lab-growth-cta:end -->
+
+<!-- via54Lab-tagline:start -->
+> **把获奖广告拆成公式，改稿顺手，发前安心。**
+>
+> *Award-winning ad craft, distilled into formulas you can actually use.*
+<!-- via54Lab-tagline:end -->
 
 <div align="center">
 
