@@ -131,7 +131,7 @@ graph TD
 
 ---
 
-## 🛠️ MCP (Model Context Protocol) 12 大工具矩阵
+## 🛠️ MCP (Model Context Protocol) 28 大工具矩阵
 
 | 工具名称 | 功能描述 |
 |:---|:---|
@@ -147,6 +147,22 @@ graph TD
 | **`list_advertising_cases`** | 按行业、品牌、奖项等级（Cannes/Clio/Effie等）筛选案例 |
 | **`get_case_detail`** | 获取特定行业/品牌广告案例的完整深度报告与物料 |
 | **`get_kb_stats`** | 统计案例库总量、行业覆盖度及奖项分布 |
+| **`synthesize_cognitive_slogans`** | 综合品牌、产品、目标人群与 brief 目标，合成高冲击力认知型口号 |
+| **`query_copywriting_books`** | 检索 27 本文案/广告/翻译专著（《定位》《超级符号》等）的方法论条目 |
+| **`query_multi_platform_golden_quotes`** | 检索多平台（数英、TOPYS 等）金句与创意案例素材 |
+| **`query_divine_translations`** | 检索神级双语译文与语言学家二次加工样本 |
+| **`query_classical_chinese_poetry`** | 检索古典诗词文名篇（按作者、朝代、主题筛选） |
+| **`query_oscar_wilde_epigrams`** | 检索王尔德悖论金句库（双语文本与作品信息） |
+| **`query_classical_chinese_fulltext`** | 检索古典文学全文原文（按体裁、朝代、作者筛选） |
+| **`query_classical_chinese_golden_quotes`** | 检索古典文学金句摘录（按情感原型、体裁筛选） |
+| **`query_master_writers_originals`** | 检索名家外文原作原文（按作家、作品、语种筛选） |
+| **`query_master_writers_translations`** | 检索名家作品中文译本库（按译者、作品筛选） |
+| **`query_master_writers_golden_quotes`** | 检索名家金句与悖论素材（按作家、主题筛选） |
+| **`audit_and_optimize_copywriting`** | 对文案做语言、节奏、修辞与广告法综合审计并给出优化建议 |
+| **`audit_psycholinguistic_activation`** | 审计文案的神经、心理语言与行为激活强度 |
+| **`query_psycholinguistic_canon`** | 检索心理语言学与神经科学经典文库（按流派、人物筛选） |
+| **`call_feishu_bot`** | 本地调用飞书机器人适配器发送消息或指令（不写入本仓库状态） |
+| **`push_feishu_webhook`** | 生成飞书创意卡片并推送到群 Webhook（写操作，访问外部网络） |
 
 ---
 

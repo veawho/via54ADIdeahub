@@ -1,0 +1,114 @@
+# via54ADIdeahub
+
+> via54ADIdeahub 是中文广告文案创意与合规审校引擎，把标杆案例知识库、语言学拆解、圈层语境库与神经激活模型封装为 MCP server，通过 stdio 暴露 28 个工具，覆盖案例检索、策略生成、文案体检、双关推演、古诗文/译本/金句检索与飞书交付。
+
+- MCP 传输：stdio（JSON-RPC 2.0；协议走 stdout，日志走 stderr）
+- MCP 入口：`mcp_server.py`
+- 工具总数：28（只读 26 / 非只读 2）
+- 说明：本文所有相对路径均以仓库根为基准；工具名与读写属性直接从源码核对，不采用 README 宣传口径。
+
+## MCP 工具
+
+| 工具 | 用途 | 读写 |
+|---|---|---|
+| `search_knowledge_base` | 在广告与医疗传播创意案例知识库中做 TF-IDF 余弦 RAG 检索 | 只读 |
+| `list_advertising_cases` | 按行业/品牌/奖项/关键词列出广告创意案例（行业内 > 品牌 > 案例名分层） | 只读 |
+| `get_case_detail` | 取单个案例全案详情：概览、深度报告、创意物料与视频清单 | 只读 |
+| `get_kb_stats` | 知识库概览统计：案例数、行业与品牌数、奖项分布、RAG/KB 库是否存在 | 只读 |
+| `search_audience_language` | 取指定圈层（gay/genz/women/patient/default）的真实用词、语气准则与禁忌 | 只读 |
+| `reason_creative_strategy` | 基于 2024-2026 中文标杆案例生成创意策略与 5 条差异化口号，附独立 Critic 评分 | 只读 |
+| `polish_and_diagnose_copy` | 诊断草稿的爹味、黑话与赘词，并给出三种风格改写 | 只读 |
+| `explore_creative_puns` | 推演概念双关与读音双关，并评估「土味/尴尬」风险 | 只读 |
+| `audit_advertising_compliance` | 按中国广告法绝对化用语与圈层禁忌审稿 | 只读 |
+| `deconstruct_and_evolve_copy` | 逆向拆解范例文案的张力、声律与直觉机制，演化 5 条更优版本 | 只读 |
+| `analyze_linguistic_laws` | 分析任意文案的声律节奏、语义张力与直觉机制（中/英/混语） | 只读 |
+| `manage_brand_profiles` | 品牌语气档案、禁用词与节奏偏好管理（action=list/get/save；save 覆盖写入） | 写 |
+| `synthesize_cognitive_slogans` | 按 Schwartz 认知阶段 × 16 认知角度 × 平仄回环合成口号 | 只读 |
+| `query_copywriting_books` | 检索 27 本文案/广告/翻译专著（如《定位》《超级符号》《影响力》）的要义 | 只读 |
+| `query_multi_platform_golden_quotes` | 检索数英网/顶尖文案/广告门/梅花网/胖鲸的多平台金句与案例 | 只读 |
+| `query_divine_translations` | 检索神级双语翻译与二次语言重构标杆 | 只读 |
+| `query_classical_chinese_poetry` | 检索古诗文名篇：全文、金句、修辞机制与品牌化用法 | 只读 |
+| `query_oscar_wilde_epigrams` | 检索王尔德悖论金句库：双语文本、机制与商业用法 | 只读 |
+| `query_classical_chinese_fulltext` | 检索诗经、楚辞、赋、唐诗、宋词、元曲与历代散文全本 | 只读 |
+| `query_classical_chinese_golden_quotes` | 检索古诗文金句，附修辞机制并链回原文 | 只读 |
+| `query_master_writers_originals` | 检索外文原作原本库：原始文本、章节节选、主题与文学思想 | 只读 |
+| `query_master_writers_translations` | 检索名家翻译译本库（朱生豪、王道乾、余光中等）与译派分析 | 只读 |
+| `query_master_writers_golden_quotes` | 检索大师金句与悖论矩阵：双语、认知颠覆模型与商业改写 | 只读 |
+| `audit_and_optimize_copywriting` | 六维综合体检（声律/节奏/修辞/广告法/信息密度等）并给出优化稿 | 只读 |
+| `audit_psycholinguistic_activation` | 基于 10 篇神经科学与心理语言学论文评估文案的神经激活强度 | 只读 |
+| `query_psycholinguistic_canon` | 检索心理语言学家与神经激活知识库：10 大学派、论文与算法公式 | 只读 |
+| `call_feishu_bot` | 本地调用飞书机器人统一适配器，自动识别意图并分派（不发起外部请求） | 只读 |
+| `push_feishu_webhook` | 生成飞书创意卡片并向群自定义机器人 webhook 发起真实 HTTP 推送 | 写（联网） |
+
+## 安装与启动
+
+### 本地 stdio 启动
+
+```bash
+python -m pip install -r requirements.txt
+python mcp_server.py          # 直接启动
+bash ./run_mcp_server.sh      # 或经启动脚本（会解析脚本所在目录，不依赖绝对路径）
+```
+
+- `run_mcp_server.sh` 支持用 `VIA54_ADIDEHUB_PYTHON` 指定解释器。
+- MCP 客户端配置示例：
+
+```json
+{"mcpServers":{"via54adideahub":{"command":"python","args":["mcp_server.py"]}}}
+```
+
+### Docker
+
+```bash
+docker build -t via54adideahub .
+docker run --rm -i via54adideahub
+```
+
+镜像内先 `pip install -r requirements.txt` 再 `CMD ["python","mcp_server.py"]`，以 uid 10001 非 root 运行；`-i` 必须保留。
+
+### 工具语义约定
+
+- 所有工具输入 schema 顶层均已强制 `additionalProperties: false`；
+- 描述为首行英文 + 空行 + `中文：` 段落，便于中英文客户端同时命中；
+- 仅 `manage_brand_profiles`、`push_feishu_webhook` 两个工具会产生写副作用，其余 26 个只读。
+
+## 环境变量
+
+| 变量 | 作用 | 必要性 |
+|---|---|---|
+| `FEISHU_WEBHOOK_URL` | `integrations/feishu_webhook_server.py` 独立 Webhook 服务使用；MCP 工具 `push_feishu_webhook` 由入参 `webhook_url` 提供地址，不读该变量 | 可选 |
+| `MINIMAX_API_KEY` | `scripts/generate_analysis.py` 离线生成案例分析时调用 MiniMax；MCP 工具不读取 | 可选 |
+| `MMX_CLI_PATH` | `scripts/daily_kb_crawler_and_evolver.py` 调用 mmx CLI 的路径；MCP 工具不读取 | 可选 |
+| `VIA54_ADIDEHUB_PYTHON` | `run_mcp_server.sh` 使用的 Python 解释器路径 | 可选 |
+
+## 关键文档入口
+
+- [`README.md`](README.md) — 中文主文档
+- [`README_EN.md`](README_EN.md) — 英文文档
+- [`CHANGELOG.md`](CHANGELOG.md) — 版本变更记录
+- [`DESIGN.md`](DESIGN.md) — 系统设计与算法说明
+- [`SPEC.json`](SPEC.json) — 工具与能力规格声明
+- [`REFERENCES.md`](REFERENCES.md) — 参考案例与文献来源
+- [`STATUS.md`](STATUS.md) — 实现进度与已知缺口
+- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — 社区行为准则
+- [`SECURITY.md`](SECURITY.md) — 安全策略
+- [`CITATION.cff`](CITATION.cff) — 引用元数据
+- [`LICENSE`](LICENSE) — 许可证全文与 SPDX 标识符
+- [`NOTICE`](NOTICE) — 第三方组件与归属声明
+- [`glama.json`](glama.json) — Glama 目录元数据
+- [`requirements.txt`](requirements.txt) — Python 依赖清单
+- [`Dockerfile`](Dockerfile) — 容器构建与 stdio 启动方式
+- [`mcp_server.py`](mcp_server.py) — MCP server 实现（28 个工具与 annotations）
+- [`run_mcp_server.sh`](run_mcp_server.sh) — stdio 启动脚本（目录自解析）
+
+## 已知限制
+
+- README 第 134 行标题写作「MCP 12 大工具矩阵」，与源码实际注册的 28 个工具不一致，以本清单为准。
+- `push_feishu_webhook` 会向 `open.feishu.cn` 发起真实 HTTP 请求（`openWorldHint=true`），在受限网络下会失败并返回 JSON 错误。
+- `manage_brand_profiles` 的 `save` 为破坏性写入（`destructiveHint=true`），会覆盖同名品牌档案。
+
+## 许可证
+
+- SPDX 标识符：`LicenseRef-via54Lab-SAL-Copyleft-NoClaudeCode-1.0`
+- 全文：[`LICENSE`](LICENSE)（本仓库根目录；以上述标识符为准）
+- 商用/二次分发前请阅读 `LICENSE` 全文，注意其中对特定 AI 编码助手的使用限制条款。
