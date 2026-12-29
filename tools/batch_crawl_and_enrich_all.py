@@ -27,8 +27,28 @@ from tools.digitaling_topys_collector import get_benchmarking_cases, CaseCollect
 from tools.creative_enricher import ingest_creative_case
 
 DB_PATH = PROJECT_ROOT / "via54_kb.db"
-BY_INDUSTRY_DIR = Path("/Users/david/Desktop/Knowledge/Idea/By_Industry")
-CREATIVE_LIB_DIR = Path("/Users/david/Desktop/创意案例库")
+
+
+def _resolve_input_dir(env_key: str, *candidates: Path) -> Path:
+    """Resolve an input directory: env override first, then the first existing candidate."""
+    override = os.environ.get(env_key)
+    if override:
+        return Path(override).expanduser()
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate
+    return candidates[0]
+
+
+BY_INDUSTRY_DIR = _resolve_input_dir(
+    "VIA54_IDEA_BY_INDUSTRY_DIR",
+    Path.home() / "Desktop" / "Knowledge" / "Idea" / "By_Industry",
+)
+
+CREATIVE_LIB_DIR = _resolve_input_dir(
+    "VIA54_CREATIVE_LIB_DIR",
+    Path.home() / "Desktop" / "创意案例库",
+)
 
 
 def infer_creative_fields(title: str, brand: str, ind: str, body: str, year: int) -> Dict[str, Any]:
@@ -87,7 +107,10 @@ def infer_creative_fields(title: str, brand: str, ind: str, body: str, year: int
 def process_local_industry_cases(db_path: Path, max_cases: int = 10000):
     """Scan and ingest all 2024-2026 cases from Desktop/Knowledge/Idea/By_Industry."""
     if not BY_INDUSTRY_DIR.exists():
-        print("By_Industry dir does not exist.")
+        print(
+            f"By_Industry dir does not exist: {BY_INDUSTRY_DIR}. "
+            "Set VIA54_IDEA_BY_INDUSTRY_DIR to the directory holding the per-industry case folders."
+        )
         return 0
 
     print(f"Scanning {BY_INDUSTRY_DIR} for 2024-2026 cases...")

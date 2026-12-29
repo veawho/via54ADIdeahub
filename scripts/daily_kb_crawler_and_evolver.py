@@ -21,6 +21,7 @@ import time
 import datetime
 import subprocess
 import hashlib
+import shutil
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple
 
@@ -30,7 +31,16 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from agents.copywriting_art_auditor import CopywritingMasteryAuditor
 from via54_store.embedding import hash_embed, encode_blob, _tokenize
 
-MMX_BIN = os.getenv("MMX_CLI_PATH", "/Users/david/.local/bin/mmx-cli")
+
+def _default_mmx_bin() -> str:
+    """Locate the MiniMax CLI without assuming a specific user's home layout."""
+    found = shutil.which("mmx-cli") or shutil.which("mmx")
+    if found:
+        return found
+    return str(Path.home() / ".local" / "bin" / "mmx-cli")
+
+
+MMX_BIN = os.getenv("MMX_CLI_PATH") or _default_mmx_bin()
 DB_PATH = PROJECT_ROOT / "via54_kb.db"
 LAWS_PATH = PROJECT_ROOT / "knowledge" / "linguistic_laws_and_cadence.json"
 EVOLUTION_DIR = PROJECT_ROOT / "data" / "evolution_records"
@@ -52,11 +62,18 @@ class MmxClient:
     def __init__(self, bin_path: str = MMX_BIN):
         self.bin_path = bin_path
         if not os.path.exists(self.bin_path):
-            alt = "/Users/david/.local/bin/mmx"
+            alt = str(Path.home() / ".local" / "bin" / "mmx")
             if os.path.exists(alt):
                 self.bin_path = alt
             else:
-                raise FileNotFoundError(f"MiniMax CLI binary not found at {self.bin_path} or {alt}")
+                found = shutil.which("mmx-cli") or shutil.which("mmx")
+                if found:
+                    self.bin_path = found
+                else:
+                    raise FileNotFoundError(
+                        f"MiniMax CLI binary not found at {self.bin_path} or {alt}. "
+                        "Set MMX_CLI_PATH to the mmx-cli executable, or put mmx-cli on PATH."
+                    )
 
     def search(self, query: str, timeout: int = 45) -> List[Dict[str, Any]]:
         """Search the web via `mmx-cli search query --q <query> --output json`."""

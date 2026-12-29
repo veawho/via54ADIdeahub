@@ -25,6 +25,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
 
 # ── Paths ──────────────────────────────────────────────
 KB_CASES_DIR = PROJECT_ROOT / "docs" / "AD_CASES_KB" / "05_CASES" / "By_Industry"
@@ -40,19 +41,19 @@ mcp = MCPServer(
 
 
 # ── Tool: search_knowledge_base ───────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="创意案例RAG检索",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def search_knowledge_base(query: str, top_k: int = 5) -> str:
-    """Search the via54ADIdeahub RAG knowledge base (TF-IDF cosine similarity).
+    """Search the via54ADIdeahub RAG knowledge base with TF-IDF cosine similarity across advertising and medical-communication creative case reports, covering case overviews, deep reports, creative materials and video lists. 'query' accepts Chinese or English search text and 'top_k' caps the number of results returned. Returns a JSON string where each hit carries score, title, doc and text snippet.
 
-    Searches across advertising/medical communication creative case reports,
-    including case overviews, deep reports, creative materials, and video lists.
-
-    Args:
-        query: Search query (supports Chinese and English, e.g. "医药品牌情感创意" or "Cannes health")
-        top_k: Maximum number of results to return (default 5)
-
-    Returns:
-        JSON string with search results containing score, title, doc, and text snippet.
+    中文：以 TF-IDF 余弦相似度在 via54ADIdeahub RAG 知识库中检索广告与医药传播创意案例报告，覆盖案例综述、深度报告、创意物料与视频清单。query 支持中英文检索词，top_k 控制返回条数上限。返回 JSON 字符串，每条命中含 score、title、doc 与文本片段。
     """
     try:
         from via54_rag import search as rag_search
@@ -75,7 +76,15 @@ def search_knowledge_base(query: str, top_k: int = 5) -> str:
 
 
 # ── Tool: list_advertising_cases ──────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="广告案例列表筛选",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def list_advertising_cases(
     industry: str = "",
     brand: str = "",
@@ -83,20 +92,9 @@ def list_advertising_cases(
     keyword: str = "",
     limit: int = 50,
 ) -> str:
-    """List advertising creative cases from the via54ADIdeahub knowledge base.
+    """List advertising creative cases from the via54ADIdeahub knowledge base, filtered by industry, brand, award or keyword; cases are organised as industry > brand > case_name with award tiers such as Cannes, Clio, Effie and OneShow. Typical industry values are 'Food_Beverage', 'Technology' and 'Beauty_Personal_Care', typical brands are 'Apple', 'Coca-Cola' and 'Dove', and typical awards are 'Cannes', 'Clio', 'Effie' and 'OneShow'. 'limit' caps the number of rows returned. Returns a JSON string with the total count, the applied filters and the matching cases.
 
-    Filter by industry, brand, award, or keyword. Cases are organized by
-    industry > brand > case_name, with award tiers (Cannes, Clio, Effie, etc.).
-
-    Args:
-        industry: Filter by industry (e.g. "Food_Beverage", "Technology", "Beauty_Personal_Care")
-        brand: Filter by brand name (e.g. "Apple", "Coca-Cola", "Dove")
-        award: Filter by award (e.g. "Cannes", "Clio", "Effie", "OneShow")
-        keyword: Search keyword in case names
-        limit: Max results (default 50)
-
-    Returns:
-        JSON string with matching cases.
+    中文：按行业、品牌、奖项或关键词筛选知识库中的广告创意案例，案例按 行业 > 品牌 > 案例名 组织，并带戛纳、Clio、艾菲、OneShow 等奖项层级。常见行业取值如 'Food_Beverage'、'Technology'、'Beauty_Personal_Care'，常见品牌如 'Apple'、'Coca-Cola'、'Dove'，常见奖项如 'Cannes'、'Clio'、'Effie'、'OneShow'。limit 控制返回条数。返回 JSON 字符串，含总数、生效的筛选条件与匹配案例。
     """
     try:
         results = _scan_cases(industry, brand, award, keyword, limit)
@@ -110,20 +108,19 @@ def list_advertising_cases(
 
 
 # ── Tool: get_case_detail ─────────────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="案例详情读取",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def get_case_detail(industry: str, brand: str, case_name: str) -> str:
-    """Get detailed information about a specific advertising case.
+    """Get the full details of one advertising case: 'industry', 'brand' and 'case_name' locate the case, and the tool returns its overview, deep report, creative materials and video list from both the OKF bundle and the AD_CASES_KB directory. Returns a JSON string with the case file contents, or the checked paths when nothing is found.
 
-    Retrieve full case files including overview, deep report, creative materials,
-    and video list from the knowledge base.
-
-    Args:
-        industry: Industry category (e.g. "Apparel_Sportswear")
-        brand: Brand name (e.g. "Adidas")
-        case_name: Case name/path
-
-    Returns:
-        JSON string with case file contents.
+    中文：获取单个广告案例的完整资料：通过 industry、brand、case_name 定位案例，从 OKF bundle 与 AD_CASES_KB 目录返回案例综述、深度报告、创意物料与视频清单。返回 JSON 字符串，含案例文件内容；未命中时返回已检查的路径。
     """
     try:
         # Try bundle directory first (OKF bundle format)
@@ -173,14 +170,19 @@ def get_case_detail(industry: str, brand: str, case_name: str) -> str:
 
 
 # ── Tool: get_kb_stats ────────────────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="知识库统计概览",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def get_kb_stats() -> str:
-    """Get overview statistics of the via54ADIdeahub knowledge base.
+    """Get overview statistics of the via54ADIdeahub knowledge base: total cases, industries, brands, breakdowns by industry and award, bundle case file counts, and whether the RAG and KB databases exist. Returns a JSON string with the statistics.
 
-    Returns total cases, industries, brands, and breakdowns by industry and award.
-
-    Returns:
-        JSON string with knowledge base statistics.
+    中文：获取 via54ADIdeahub 知识库总览统计：案例总数、行业数、品牌数、按行业与奖项的分布、bundle 案例文件数，以及 RAG 库与 KB 库是否存在。返回 JSON 字符串形式的统计结果。
     """
     try:
         cases = _scan_cases(limit=1000)
@@ -304,16 +306,19 @@ def _scan_cases(
 
 
 # ── Tool: search_audience_language ────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="亚文化语言规范查询",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def search_audience_language(audience_type: str = "gay", keyword: str = "") -> str:
-    """Retrieve subculture language guidelines, authentic vocabulary, tone guidelines, and taboos.
+    """Retrieve subculture language guidelines for an audience type, including authentic vocabulary, tone guidelines and taboos. 'audience_type' selects the subculture key ('gay', 'genz', 'women', 'patient', 'default') and 'keyword' optionally filters or locates a term inside the guidelines. Returns a JSON string with the subculture name, tags, core keywords and markdown guidelines.
 
-    Args:
-        audience_type: Subculture key ('gay', 'genz', 'women', 'patient', 'default')
-        keyword: Optional keyword to filter or check in the subculture guidelines
-
-    Returns:
-        JSON string containing subculture name, tags, core keywords, and markdown guidelines.
+    中文：检索指定人群亚文化的语言规范，含真实语汇、语气指引与禁忌。audience_type 选择亚文化键（'gay'、'genz'、'women'、'patient'、'default'），keyword 可选，用于在规范中筛选或定位词条。返回 JSON 字符串，含亚文化名称、标签、核心关键词与 markdown 规范正文。
     """
     try:
         from agents.creative_reasoner import CreativeReasoner
@@ -331,7 +336,15 @@ def search_audience_language(audience_type: str = "gay", keyword: str = "") -> s
 
 
 # ── Tool: reason_creative_strategy ──────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="创意策略生成",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def reason_creative_strategy(
     brand: str,
     product: str,
@@ -342,20 +355,9 @@ def reason_creative_strategy(
     version_count: int = 5,
     emotion_check: bool = True,
 ) -> str:
-    """Generate high-impact creative strategies and 5 distinct slogan options using 2024-2026 Chinese benchmark cases and Critic evaluation.
+    """Generate high-impact creative strategies and five distinct slogan options using 2024-2026 Chinese benchmark cases and an independent Critic evaluation. 'brand' is the brand name (e.g. '霸王茶姬', '稳健伙伴', '某医药品牌'), 'product' the product description and core features, 'target_audience' the audience profile (e.g. '00后打工人', '都市青年群体', '慢病患者'), 'brief_goal' the campaign objective and the challenge to overcome, 'audience_type' the target subculture ('gay', 'genz', 'women', 'patient', 'default'), 'style_preference' the tone and meme style (e.g. '5大差异化全流派', '去班味+嘴替', '新中式'), 'version_count' the number of distinct options (default 5, up to 5) and 'emotion_check' the independent Critic review and quality scoring (default True). Returns a JSON string with the complete creative reasoning, the slogan versions with their Critic evaluations, and Feishu card markdown.
 
-    Args:
-        brand: Brand name (e.g. "霸王茶姬", "稳健伙伴", "某医药品牌")
-        product: Product description and core features
-        target_audience: Target audience profile (e.g. "00后打工人", "都市青年群体", "慢病患者")
-        brief_goal: Campaign objective and challenge to overcome
-        audience_type: Target subculture ('gay', 'genz', 'women', 'patient', 'default')
-        style_preference: Tone & meme style (e.g. "5大差异化全流派", "去班味+嘴替", "新中式")
-        version_count: Number of distinct options to output (default 5, up to 5)
-        emotion_check: Enable independent Critic review & quality scoring (default True)
-
-    Returns:
-        JSON string containing complete creative reasoning, 5 distinct slogan versions with Critic evaluations, and Feishu card markdown.
+    中文：基于 2024-2026 年中文标杆案例与独立 Critic 评审，生成高影响力创意策略与 5 个差异化口号方案。brand 为品牌名（如「霸王茶姬」「稳健伙伴」「某医药品牌」），product 为产品描述与核心卖点，target_audience 为受众画像（如「00后打工人」「都市青年群体」「慢病患者」），brief_goal 为传播目标与待攻克的挑战，audience_type 为目标亚文化（'gay'、'genz'、'women'、'patient'、'default'），style_preference 为语气与梗风格（如「5大差异化全流派」「去班味+嘴替」「新中式」），version_count 为输出方案数（默认 5，最多 5），emotion_check 控制是否开启独立 Critic 评审与质量打分（默认 True）。返回 JSON 字符串，含完整创意推演、5 个口号版本及 Critic 评分，并附飞书卡片 markdown。
     """
     try:
         from agents.creative_reasoner import CreativeReasoner
@@ -377,23 +379,24 @@ def reason_creative_strategy(
 
 
 # ── Tool: polish_and_diagnose_copy ────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="文案诊断与润色",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def polish_and_diagnose_copy(
     draft_text: str,
     target_audience: str,
     brand: str = "",
     audience_type: str = "default",
 ) -> str:
-    """Diagnose user draft copy for preachiness, buzzwords, water words, and rewrite in 3 distinct styles.
+    """Diagnose a draft copy or slogan for preachiness, buzzwords and filler words, then rewrite it in three distinct styles. 'draft_text' is the draft, 'target_audience' and 'audience_type' set the audience context, and 'brand' is optional. Returns a JSON string with the diagnostic breakdown, health score, three rewritten options and a Feishu card.
 
-    Args:
-        draft_text: The user's original copy or slogan draft
-        target_audience: Target audience description
-        brand: Optional brand name
-        audience_type: Target subculture ('gay', 'genz', 'women', 'patient', 'silver', 'pet', 'outdoor', 'default')
-
-    Returns:
-        JSON string containing diagnostic breakdown, health score, 3 rewritten options, and Feishu card.
+    中文：诊断草稿文案或口号的爹味、网络黑话与注水词，并给出 3 种差异化改写。draft_text 为原稿，target_audience 与 audience_type 设定受众语境，brand 可选。返回 JSON 字符串，含诊断拆解、健康分、3 个改写版本与飞书卡片。
     """
     try:
         from agents.copy_polisher import CopyPolisher
@@ -411,23 +414,24 @@ def polish_and_diagnose_copy(
 
 
 # ── Tool: explore_creative_puns ────────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="双关谐音梗生成",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def explore_creative_puns(
     brand: str,
     product: str,
     core_benefit: str,
     audience_type: str = "default",
 ) -> str:
-    """Generate high-quality double entendres and evaluate cringe risk using conceptual and phonetic pairing.
+    """Generate high-quality double entendres and evaluate their cringe risk through conceptual and phonetic pairing. 'brand', 'product' and 'core_benefit' define the subject, and 'audience_type' selects the subculture. Returns a JSON string with structured pun proposals, phonetic pairs and benchmark references.
 
-    Args:
-        brand: Brand name
-        product: Product description
-        core_benefit: Core benefit or message to convey
-        audience_type: Target subculture ('gay', 'genz', 'women', 'patient', 'silver', 'pet', 'outdoor', 'default')
-
-    Returns:
-        JSON string containing structured pun proposals, phonetic pairs, and benchmark references.
+    中文：通过概念配对与谐音配对生成高质量双关，并评估其尴尬风险。brand、product、core_benefit 定义主题，audience_type 选择亚文化。返回 JSON 字符串，含结构化双关方案、谐音配对与标杆参考。
     """
     try:
         from agents.pun_engine import PunEngine
@@ -444,19 +448,22 @@ def explore_creative_puns(
 
 
 # ── Tool: audit_advertising_compliance ─────────────────
-@mcp.tool()
+@mcp.tool(
+    title="广告合规审查",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def audit_advertising_compliance(
     text: str,
     audience_type: str = "default",
 ) -> str:
-    """Audit copy text against Chinese advertising law absolute terms and subculture taboos.
+    """Audit copy text against Chinese advertising law absolute terms and subculture taboos. 'text' is the copy under audit and 'audience_type' selects the subculture taboo list. Returns a JSON string with the violations found, risk ratings and suggested replacement terms.
 
-    Args:
-        text: Copy text to audit
-        audience_type: Target subculture ('gay', 'genz', 'women', 'patient', 'silver', 'pet', 'outdoor', 'default')
-
-    Returns:
-        JSON string containing compliance violations, risk ratings, and suggested replacement terms.
+    中文：依据中国广告法绝对化用语与亚文化禁忌审查文案。text 为待审文案，audience_type 选择对应亚文化禁忌表。返回 JSON 字符串，含违规项、风险等级与替换建议。
     """
     try:
         from agents.copy_polisher import CopyPolisher
@@ -472,7 +479,15 @@ def audit_advertising_compliance(
 
 
 # ── Tool: deconstruct_and_evolve_copy ─────────────────
-@mcp.tool()
+@mcp.tool(
+    title="标杆文案拆解进化",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def deconstruct_and_evolve_copy(
     exemplar_copy: str,
     brand: str,
@@ -480,17 +495,9 @@ def deconstruct_and_evolve_copy(
     target_audience: str,
     audience_type: str = "default",
 ) -> str:
-    """Deeply reverse-engineer WHY an exemplar benchmark copy works (tension, phonetic cadence, intuition) and evolve 5 superior alternatives.
+    """Deeply reverse-engineer why an exemplar benchmark copy works — tension, phonetic cadence and human intuition — and evolve five superior alternatives. 'exemplar_copy' is the reference copy, 'brand', 'product' and 'target_audience' set the target context, and 'audience_type' selects the subculture. Returns a JSON string with the four-dimensional deconstruction, five evolved alternatives with phonetic scores and a Feishu card.
 
-    Args:
-        exemplar_copy: The reference or benchmark copy that user likes
-        brand: Brand name
-        product: Product description and core features
-        target_audience: Target audience description
-        audience_type: Target subculture ('gay', 'genz', 'women', 'patient', 'silver', 'pet', 'outdoor', 'default')
-
-    Returns:
-        JSON string containing 4-dimensional deconstruction, 5 evolved superior alternatives with phonetic scores, and Feishu card markdown.
+    中文：深度拆解标杆文案生效的原因（张力、声律节奏、直觉机制），并进化出 5 个更优方案。exemplar_copy 为参考文案，brand、product、target_audience 设定目标语境，audience_type 选择亚文化。返回 JSON 字符串，含四维拆解、5 个带声律评分的进化方案与飞书卡片。
     """
     try:
         from agents.exemplar_reasoner import ExemplarReasoner
@@ -509,17 +516,21 @@ def deconstruct_and_evolve_copy(
 
 
 # ── Tool: analyze_linguistic_laws ─────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="语言规律分析",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def analyze_linguistic_laws(
     copy_text: str,
 ) -> str:
-    """Analyze the phonetic cadence, semantic tension, and human intuition mechanisms of any copy (supports Chinese, English, and Bilingual hybrid).
+    """Analyze the phonetic cadence, semantic tension and human intuition mechanisms of any copy, supporting Chinese, English and bilingual hybrids. 'copy_text' is the copy or slogan to analyze. Returns a JSON string with three-dimensional scores (sound, meaning, intuition), an acoustic breakdown and a linguistic summary.
 
-    Args:
-        copy_text: The copywriting or slogan to analyze
-
-    Returns:
-        JSON string containing 3-dimensional scores (Sound, Meaning, Intuition), acoustic breakdown, and linguistic summary.
+    中文：分析任意文案的声律节奏、语义张力与直觉机制，支持中文、英文及中英混排。copy_text 为待分析文案或口号。返回 JSON 字符串，含声音、意义、直觉三维评分、声学拆解与语言学总结。
     """
     try:
         from agents.master_linguistic_engine import MasterLinguisticEngine
@@ -531,21 +542,23 @@ def analyze_linguistic_laws(
 
 
 # ── Tool: manage_brand_profiles ──────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="品牌档案管理",
+    annotations=ToolAnnotations(
+        readOnlyHint=False,
+        destructiveHint=True,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def manage_brand_profiles(
     action: str = "list",
     brand_id: str = "",
     profile_json: str = "",
 ) -> str:
-    """Manage brand tone of voice profiles, forbidden words, and rhythm preferences.
+    """Manage brand tone-of-voice profiles, forbidden words and rhythm preferences. 'action' is 'list' (all profiles), 'get' (one profile by brand_id) or 'save' (create or overwrite a profile); 'brand_id' identifies the brand and 'profile_json' carries the payload for 'save'. Saving overwrites the stored profile file. Returns a JSON string with the profile data or the profile list.
 
-    Args:
-        action: 'list' (list all profiles), 'get' (get profile by brand_id), or 'save' (create/update profile)
-        brand_id: Identifier or brand name (e.g. 'apple', 'proya', 'chagee', 'wenjian')
-        profile_json: Optional JSON string for saving a new/updated brand profile
-
-    Returns:
-        JSON string with brand profile data or list of profiles.
+    中文：管理品牌语气人设档案、禁用词与节奏偏好。action 取 'list'（全部档案）、'get'（按 brand_id 取单个）或 'save'（新建或覆盖档案）；brand_id 指定品牌标识，profile_json 为 'save' 的内容。保存会覆盖已存储的档案文件。返回 JSON 字符串，含档案数据或档案列表。
     """
     try:
         from agents.brand_profile_manager import BrandProfileManager
@@ -571,7 +584,15 @@ def manage_brand_profiles(
 
 
 # ── Tool: synthesize_cognitive_slogans ────────────────
-@mcp.tool()
+@mcp.tool(
+    title="认知口号合成",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def synthesize_cognitive_slogans(
     brand: str,
     product: str,
@@ -579,17 +600,9 @@ def synthesize_cognitive_slogans(
     brief_goal: str,
     audience_type: str = "default",
 ) -> str:
-    """Synthesize high-impact slogans using Eugene Schwartz awareness stage detection, 16 universal cognitive angles, and Ping-Ze cadence reflection.
+    """Synthesize high-impact slogans via Eugene Schwartz awareness-stage detection, 16 universal cognitive angles and Ping-Ze cadence reflection. Inputs are 'brand' (e.g. '仰望', '观夏', '珀莱雅', '某某品牌'), 'product' (product description and core features), 'target_audience' (audience profile), 'brief_goal' (campaign objective and challenge) and the optional 'audience_type' ('default', 'genz', 'women', 'patient', 'gay'). Returns a JSON string with the awareness stage detection, slogans synthesized across the universal angles, acoustic cadence scores and a self-correction reflection audit.
 
-    Args:
-        brand: Brand name (e.g. "仰望", "观夏", "珀莱雅", "某某品牌")
-        product: Product description and core features
-        target_audience: Target audience profile
-        brief_goal: Campaign objective and challenge to overcome
-        audience_type: Optional subculture profile ('default', 'genz', 'women', 'patient', 'gay')
-
-    Returns:
-        JSON string containing awareness stage detection, synthesized slogans across universal angles, acoustic cadence scores, and self-correction reflection audit.
+    中文：结合尤金·舒瓦茨认知阶段判定、16 个通用认知角度与平仄节奏回响，合成高影响力口号。输入为 brand（如「仰望」「观夏」「珀莱雅」「某某品牌」）、product（产品描述与核心卖点）、target_audience（受众画像）、brief_goal（传播目标与挑战）及可选的 audience_type（'default'、'genz'、'women'、'patient'、'gay'）。返回 JSON 字符串，含认知阶段判定、跨通用角度合成的口号、声律节奏评分与自我纠正回响审计。
     """
     try:
         from agents.rhetorical_alchemy_synthesizer import RhetoricalAlchemySynthesizer
@@ -620,16 +633,19 @@ def synthesize_cognitive_slogans(
 
 
 # ── Tool: query_copywriting_books ─────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="文案专著检索",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def query_copywriting_books(keyword: str = "", book_id: str = "") -> str:
-    """Query 27 masterclass copywriting, advertising & translation books (e.g. 《定位》, 《小强广告100招》, 《超级符号》, 《聚焦》, 《影响力》, 《文学翻译谈》, 《余光中谈翻译》, 《钱钟书论翻译》).
+    """Query 27 masterclass copywriting, advertising and translation books (e.g. 《定位》, 《小强广告100招》, 《超级符号》, 《聚焦》, 《影响力》, 《文学翻译谈》, 《余光中谈翻译》, 《钱钟书论翻译》). 'keyword' searches author, theory or school and 'book_id' selects an exact book identifier. Returns a JSON string with matching books, thinking paradigms, writing methods, classic cases and algorithmic heuristics.
 
-    Args:
-        keyword: Optional search keyword to filter by author, theory, or school (e.g. '特劳特', '林桂枝', '华与华', 'LF8', '修剪刀')
-        book_id: Optional exact book identifier (e.g. 'positioning', 'xiaoqiang_100', 'super_sign', 'cashvertising')
-
-    Returns:
-        JSON string containing matching books, thinking paradigms, writing methods, classic cases, and algorithmic heuristics.
+    中文：检索 27 部经典文案、广告与翻译专著（如《定位》《小强广告100招》《超级符号》《聚焦》《影响力》《文学翻译谈》《余光中谈翻译》《钱钟书论翻译》）。keyword 检索作者、理论或流派，book_id 精确指定书籍标识。返回 JSON 字符串，含匹配书籍、思维范式、写作方法、经典案例与算法化经验法则。
     """
     try:
         import sqlite3
@@ -667,21 +683,23 @@ def query_copywriting_books(keyword: str = "", book_id: str = "") -> str:
 
 
 # ── Tool: query_multi_platform_golden_quotes ──────────
-@mcp.tool()
+@mcp.tool(
+    title="多平台金句检索",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def query_multi_platform_golden_quotes(
     platform: str = "",
     quote_type: str = "",
     keyword: str = ""
 ) -> str:
-    """Query multi-platform golden quotes and stunts across Digitaling, TOPYS, Adquan, Meihua, and SocialBeta/Pangjing.
+    """Query multi-platform golden quotes and stunts across Digitaling, TOPYS, Adquan, Meihua and SocialBeta/Pangjing. 'platform' filters the source site ('数英网', '顶尖文案', '广告门', '梅花网', '胖鲸'), 'quote_type' filters the content type and 'keyword' searches headline, brand or core insight. Returns a JSON string with matched quotes, campaigns, book methodology annotations and event stunts.
 
-    Args:
-        platform: Filter by platform ('数英网', '顶尖文案', '广告门', '梅花网', '胖鲸')
-        quote_type: Filter by type ('文案金句', '活动主题金句', '品牌传播主题金句', '事件营销案例', '广告创意案例')
-        keyword: Optional search keyword in headline, brand, or core insight
-
-    Returns:
-        JSON string containing matched golden quotes, campaigns, book methodology annotations, and event stunts.
+    中文：检索数英网、顶尖文案、广告门、梅花网、胖鲸等平台的金句与营销事件。platform 限定平台（'数英网'、'顶尖文案'、'广告门'、'梅花网'、'胖鲸'），quote_type 限定内容类型，keyword 在标题、品牌或核心洞察中检索。返回 JSON 字符串，含匹配金句、传播战役、书系方法论注解与事件营销案例。
     """
     try:
         import sqlite3
@@ -713,23 +731,23 @@ def query_multi_platform_golden_quotes(
 
 
 # ── Tool: query_divine_translations ───────────────────
-@mcp.tool()
+@mcp.tool(
+    title="神级译文检索",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def query_divine_translations(
     keyword: str = "",
     category: str = "",
     translator: str = ""
 ) -> str:
-    """Query canonical 'God-tier' bilingual translations and secondary linguistic reconstruction benchmarks.
-    Includes famous translations like '心有猛虎，细嗅蔷薇' (余光中), '生如夏花之绚烂，死如秋叶之静美' (郑振铎),
-    '浮世三千，吾爱有三' (古风重构), '相聚有时，后会无期' (后会无期), '与你年轻的时候相比，我更爱你现在备受摧残的面容' (王道乾) etc.
+    """Query canonical god-tier bilingual translations and secondary linguistic reconstruction benchmarks, such as '心有猛虎，细嗅蔷薇' (余光中), '生如夏花之绚烂，死如秋叶之静美' (郑振铎), '浮世三千，吾爱有三' (古风重构), '相聚有时，后会无期' and '与你年轻的时候相比，我更爱你现在备受摧残的面容' (王道乾). 'keyword' searches translation, original text, mechanism or copywriting insight, 'category' filters the category and 'translator' filters the translator. Returns a JSON string with bilingual texts, mechanisms and copywriting insights.
 
-    Args:
-        keyword: Search keyword in translation, original text, mechanism, or copywriting insight
-        category: Filter by category ('现代诗歌', '文学经典', '爱情神译', '电影台词', '思想箴言')
-        translator: Filter by translator name ('余光中', '郑振铎', '王道乾', '杨绛', '王佐良', '许渊冲', '朱生豪', '周克希' etc.)
-
-    Returns:
-        JSON string containing matching divine translations with bilingual texts, mechanisms, and copywriting insights.
+    中文：检索经典神级双语译文与二次语言重构标杆，如「心有猛虎，细嗅蔷薇」（余光中）、「生如夏花之绚烂，死如秋叶之静美」（郑振铎）、「浮世三千，吾爱有三」（古风重构）、「相聚有时，后会无期」、「与你年轻的时候相比，我更爱你现在备受摧残的面容」（王道乾）等。keyword 检索译文、原文、机制或文案洞察，category 限定类别，translator 限定译者。返回 JSON 字符串，含双语文本、转化机制与文案洞察。
     """
     try:
         import sqlite3
@@ -761,25 +779,24 @@ def query_divine_translations(
 
 
 # ── Tool: query_classical_chinese_poetry ──────────────
-@mcp.tool()
+@mcp.tool(
+    title="古典诗词名篇检索",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def query_classical_chinese_poetry(
     keyword: str = "",
     author: str = "",
     dynasty: str = "",
     theme: str = ""
 ) -> str:
-    """Query canonical Classical Chinese Poetry and Prose Masterpieces (中国古典诗词与千古名篇库).
-    Includes full texts, golden lines, rhetorical mechanisms, and modern brand copywriting applications
-    (e.g., 苏轼《定风波》《赤壁赋》, 李白《将进酒》, 庄子《逍遥游》, 陶渊明《饮酒》, 辛弃疾《青玉案》, 王羲之《兰亭集序》, 范仲淹《岳阳楼记》, 张岱《湖心亭看雪》).
+    """Query the canonical Classical Chinese poetry and prose masterpiece library, with full texts, golden lines, rhetorical mechanisms and modern brand copywriting applications (e.g. 苏轼《定风波》《赤壁赋》, 李白《将进酒》, 庄子《逍遥游》, 陶渊明《饮酒》, 辛弃疾《青玉案》, 王羲之《兰亭集序》, 范仲淹《岳阳楼记》, 张岱《湖心亭看雪》). 'keyword' searches title, golden lines, full text or copywriting application, 'author' filters the author (e.g. '苏轼', '李白', '庄子', '陶渊明', '辛弃疾', '王羲之'), 'dynasty' the dynasty (e.g. '唐代', '宋代', '先秦', '魏晋', '明清') and 'theme' the emotional archetype (e.g. '豁达超脱', '宇宙意识', '极致自信', '极简孤雅', '家国大任'). Returns a JSON string with the full texts, rhetorical analyses and copywriting application passwords.
 
-    Args:
-        keyword: Search keyword in title, golden lines, full text, or copywriting application
-        author: Filter by author (e.g., '苏轼', '李白', '庄子', '陶渊明', '辛弃疾', '王羲之')
-        dynasty: Filter by dynasty (e.g., '唐代', '宋代', '先秦', '魏晋', '明清')
-        theme: Filter by emotional archetype (e.g., '豁达超脱', '宇宙意识', '极致自信', '极简孤雅', '家国大任')
-
-    Returns:
-        JSON string containing matching classical masterpieces with full texts, rhetorical analyses, and copywriting application passwords.
+    中文：检索中国古典诗词与千古名篇库，含全文、金句、修辞机制与现代品牌文案应用（如苏轼《定风波》《赤壁赋》、李白《将进酒》、庄子《逍遥游》、陶渊明《饮酒》、辛弃疾《青玉案》、王羲之《兰亭集序》、范仲淹《岳阳楼记》、张岱《湖心亭看雪》）。keyword 检索标题、金句、全文或文案应用，author 限定作者（如「苏轼」「李白」「庄子」「陶渊明」「辛弃疾」「王羲之」），dynasty 限定朝代（如「唐代」「宋代」「先秦」「魏晋」「明清」），theme 限定情感原型（如「豁达超脱」「宇宙意识」「极致自信」「极简孤雅」「家国大任」）。返回 JSON 字符串，含全文、修辞分析与文案应用密码。
     """
     try:
         import sqlite3
@@ -814,23 +831,23 @@ def query_classical_chinese_poetry(
 
 
 # ── Tool: query_oscar_wilde_epigrams ──────────────────
-@mcp.tool()
+@mcp.tool(
+    title="王尔德金句检索",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def query_oscar_wilde_epigrams(
     keyword: str = "",
     work: str = "",
     theme: str = ""
 ) -> str:
-    """Query canonical Oscar Wilde Paradox Epigrams & Works (奥斯卡·王尔德唯美主义与悖论金句库).
-    Includes bilingual texts, paradox mechanisms, and modern brand copywriting applications
-    (e.g., '爱自己是终身浪漫的开始', '我们都在阴沟里但仍有人仰望星空', '我能抗拒一切除了诱惑', '做你自己因为别人已经有人做了', '摆脱诱惑的唯一方法是向它屈服').
+    """Query the Oscar Wilde paradox epigram and works library, with bilingual texts, paradox mechanisms and modern brand copywriting applications (e.g. '爱自己是终身浪漫的开始', '我们都在阴沟里但仍有人仰望星空', '我能抗拒一切除了诱惑', '做你自己因为别人已经有人做了', '摆脱诱惑的唯一方法是向它屈服'). 'keyword' searches the English quote, Chinese translation, paradox mechanism or copywriting application, 'work' filters the source work (e.g. '道连·格雷的画像', '温夫人的扇子', '不可儿戏', '理想丈夫', '自深深处') and 'theme' the theme (e.g. '悦己与浪漫', '欲望与诱惑', '独立与个性', '艺术与现实', '真实与假面'). Returns a JSON string with bilingual texts, paradox breakdowns and copywriting insights.
 
-    Args:
-        keyword: Search keyword in English quote, Chinese translation, paradox mechanism, or copywriting application
-        work: Filter by source work (e.g., '道连·格雷的画像', '温夫人的扇子', '不可儿戏', '理想丈夫', '自深深处')
-        theme: Filter by theme (e.g., '悦己与浪漫', '欲望与诱惑', '独立与个性', '艺术与现实', '真实与假面')
-
-    Returns:
-        JSON string containing matching Oscar Wilde epigrams with bilingual texts, paradox breakdowns, and copywriting insights.
+    中文：检索奥斯卡·王尔德唯美主义与悖论金句库，含双语文本、悖论机制与现代品牌文案应用（如「爱自己是终身浪漫的开始」「我们都在阴沟里但仍有人仰望星空」「我能抗拒一切除了诱惑」「做你自己因为别人已经有人做了」「摆脱诱惑的唯一方法是向它屈服」）。keyword 检索英文金句、中文译文、悖论机制或文案应用，work 限定出处作品（如「道连·格雷的画像」「温夫人的扇子」「不可儿戏」「理想丈夫」「自深深处」），theme 限定主题（如「悦己与浪漫」「欲望与诱惑」「独立与个性」「艺术与现实」「真实与假面」）。返回 JSON 字符串，含双语文本、悖论拆解与文案洞察。
     """
     try:
         import sqlite3
@@ -862,7 +879,15 @@ def query_oscar_wilde_epigrams(
 
 
 # ── Tool: query_classical_chinese_fulltext ────────────
-@mcp.tool()
+@mcp.tool(
+    title="古典文学全文检索",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def query_classical_chinese_fulltext(
     keyword: str = "",
     genre: str = "",
@@ -870,18 +895,9 @@ def query_classical_chinese_fulltext(
     author: str = "",
     limit: int = 20
 ) -> str:
-    """Query full texts of Classical Chinese literature across all major genres (诗经、楚辞、赋、唐诗、宋词、元曲、历代名散文).
-    Contains complete unabridged masterworks, historical backgrounds, and aesthetic rhythmic features.
+    """Query full unabridged texts of Classical Chinese literature across all major genres (诗经、楚辞、赋、唐诗、宋词、元曲、历代名散文), together with historical backgrounds and aesthetic rhythmic features. 'keyword' searches title, author, full text or annotations; 'genre' filters the genre ('诗经', '楚辞', '赋', '唐诗', '宋词', '元曲', '散文'); 'dynasty' the dynasty ('先秦', '汉代', '三国·魏', '晋代', '唐代', '宋代', '元代', '明代', '清代'); 'author' the author name (e.g. '屈原', '李白', '杜甫', '苏轼', '辛弃疾', '李清照', '关汉卿', '王羲之', '陶渊明', '范仲淹', '张岱'); and 'limit' caps the number of results (default 20). Returns a JSON string with the full texts and background analyses.
 
-    Args:
-        keyword: Search keyword in title, author, full text, or annotations
-        genre: Filter by genre ('诗经', '楚辞', '赋', '唐诗', '宋词', '元曲', '散文')
-        dynasty: Filter by dynasty ('先秦', '汉代', '三国·魏', '晋代', '唐代', '宋代', '元代', '明代', '清代')
-        author: Filter by author name (e.g. '屈原', '李白', '杜甫', '苏轼', '辛弃疾', '李清照', '关汉卿', '王羲之', '陶渊明', '范仲淹', '张岱')
-        limit: Max results (default 20)
-
-    Returns:
-        JSON string with matching classical Chinese full texts and background analyses.
+    中文：检索中国古典文学各主要体裁（诗经、楚辞、赋、唐诗、宋词、元曲、历代名散文）的完整全文，附历史背景与审美声律特征。keyword 检索标题、作者、全文或注解；genre 限定体裁（「诗经」「楚辞」「赋」「唐诗」「宋词」「元曲」「散文」）；dynasty 限定朝代（「先秦」「汉代」「三国·魏」「晋代」「唐代」「宋代」「元代」「明代」「清代」）；author 限定作者（如「屈原」「李白」「杜甫」「苏轼」「辛弃疾」「李清照」「关汉卿」「王羲之」「陶渊明」「范仲淹」「张岱」）；limit 控制返回条数（默认 20）。返回 JSON 字符串，含全文与背景分析。
     """
     try:
         import sqlite3
@@ -918,7 +934,15 @@ def query_classical_chinese_fulltext(
 
 
 # ── Tool: query_classical_chinese_golden_quotes ───────
-@mcp.tool()
+@mcp.tool(
+    title="古典金句检索",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def query_classical_chinese_golden_quotes(
     keyword: str = "",
     emotional_archetype: str = "",
@@ -926,18 +950,9 @@ def query_classical_chinese_golden_quotes(
     dynasty: str = "",
     limit: int = 30
 ) -> str:
-    """Query extracted canonical golden quotes from Classical Chinese literature with rhetorical mechanisms and modern brand copywriting directives.
-    Linked to original full texts, with deep breakdowns of 赋比兴, 虚实, 互文, 白描, 气象, 通感 and copywriting applications.
+    """Query extracted golden quotes from Classical Chinese literature with rhetorical mechanisms and modern brand copywriting directives, linked to the original full texts and with deep breakdowns of 赋比兴, 虚实, 互文, 白描, 气象 and 通感. 'keyword' searches quote text, work title, rhetoric mechanism or copywriting application; 'emotional_archetype' filters the emotional archetype (e.g. '豁达豪迈', '旷达圆满', '知己共情', '纯爱追求', '家国深情', '极简孤雅', '破局逆袭'); 'genre' the genre ('诗经', '楚辞', '赋', '唐诗', '宋词', '元曲', '散文'); 'dynasty' the dynasty ('先秦', '三国·魏', '晋代', '唐代', '宋代', '元代', '明代', '明末清初'); and 'limit' the number of results (default 30). Returns a JSON string with the quotes, rhetoric analyses and copywriting directives.
 
-    Args:
-        keyword: Search keyword in quote text, work title, rhetoric mechanism, or copywriting application
-        emotional_archetype: Filter by emotional archetype (e.g. '豁达豪迈', '旷达圆满', '知己共情', '纯爱追求', '家国深情', '极简孤雅', '破局逆袭')
-        genre: Filter by genre ('诗经', '楚辞', '赋', '唐诗', '宋词', '元曲', '散文')
-        dynasty: Filter by dynasty ('先秦', '三国·魏', '晋代', '唐代', '宋代', '元代', '明代', '明末清初')
-        limit: Max results (default 30)
-
-    Returns:
-        JSON string with matching classical golden quotes, rhetoric analyses, and copywriting directives.
+    中文：检索从古典文学中提炼的金句，附修辞机制与现代品牌文案指要，并与原文全文关联，深度拆解赋比兴、虚实、互文、白描、气象、通感。keyword 检索金句文本、篇名、修辞机制或文案应用；emotional_archetype 限定情感原型（如「豁达豪迈」「旷达圆满」「知己共情」「纯爱追求」「家国深情」「极简孤雅」「破局逆袭」）；genre 限定体裁（「诗经」「楚辞」「赋」「唐诗」「宋词」「元曲」「散文」）；dynasty 限定朝代（「先秦」「三国·魏」「晋代」「唐代」「宋代」「元代」「明代」「明末清初」）；limit 控制返回条数（默认 30）。返回 JSON 字符串，含金句、修辞分析与文案指要。
     """
     try:
         import sqlite3
@@ -974,7 +989,15 @@ def query_classical_chinese_golden_quotes(
 
 
 # ── Tool: query_master_writers_originals ──────────────
-@mcp.tool()
+@mcp.tool(
+    title="名家外文原作检索",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def query_master_writers_originals(
     writer: str = "",
     work: str = "",
@@ -982,19 +1005,9 @@ def query_master_writers_originals(
     language: str = "",
     limit: int = 20
 ) -> str:
-    """Query Master Writers Originals database (外文原作原本库).
-    Contains original foreign texts, chapter excerpts, themes, and literary philosophy across global master writers
-    (Oscar Wilde, Shakespeare, Duras, Fitzgerald, Hemingway, Camus, Maugham, Zweig, Borges, Tagore, Kafka).
+    """Query the master writers originals database (外文原作原本库) holding original foreign texts, chapter excerpts, themes and literary philosophy across global master writers (Oscar Wilde, Shakespeare, Duras, Fitzgerald, Hemingway, Camus, Maugham, Zweig, Borges, Tagore, Kafka). 'writer' accepts English or Chinese (e.g. 'Oscar Wilde', '王尔德', 'Shakespeare', '莎士比亚', 'Duras', '杜拉斯', 'Camus', '加缪'), 'work' accepts English or Chinese (e.g. 'The Picture of Dorian Gray', '道连·格雷的画像', 'Hamlet', '哈姆雷特', 'L'Amant', '情人'), 'keyword' searches the original text or philosophy, 'language' filters the source language ('English', 'French', 'German', 'Spanish', 'Bengali/English') and 'limit' caps the results (default 20). Returns a JSON string with the original texts, context and philosophical themes.
 
-    Args:
-        writer: Filter by writer name in English or Chinese (e.g. 'Oscar Wilde', '王尔德', 'Shakespeare', '莎士比亚', 'Duras', '杜拉斯', 'Camus', '加缪')
-        work: Filter by work title in English or Chinese (e.g. 'The Picture of Dorian Gray', '道连·格雷的画像', 'Hamlet', '哈姆雷特', 'L\'Amant', '情人')
-        keyword: Search keyword in original text or philosophy
-        language: Filter by source language ('English', 'French', 'German', 'Spanish', 'Bengali/English')
-        limit: Max results (default 20)
-
-    Returns:
-        JSON string containing original foreign texts, context, and philosophical themes.
+    中文：检索名家外文原作原本库，含全球文学大师（王尔德、莎士比亚、杜拉斯、菲茨杰拉德、海明威、加缪、毛姆、茨威格、博尔赫斯、泰戈尔、卡夫卡）的原文、章节节选、主题与文学哲思。writer 支持中英文（如 'Oscar Wilde'、'王尔德'、'Shakespeare'、'莎士比亚'、'Duras'、'杜拉斯'、'Camus'、'加缪'），work 支持中英文篇名（如 'The Picture of Dorian Gray'、'道连·格雷的画像'、'Hamlet'、'哈姆雷特'、'L'Amant'、'情人'），keyword 检索原文或哲思，language 限定原文语种（'English'、'French'、'German'、'Spanish'、'Bengali/English'），limit 控制返回条数（默认 20）。返回 JSON 字符串，含原文、上下文与哲思主题。
     """
     try:
         import sqlite3
@@ -1031,25 +1044,24 @@ def query_master_writers_originals(
 
 
 # ── Tool: query_master_writers_translations ───────────
-@mcp.tool()
+@mcp.tool(
+    title="名家译本检索",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def query_master_writers_translations(
     translator: str = "",
     work: str = "",
     keyword: str = "",
     limit: int = 20
 ) -> str:
-    """Query Master Writers Translations database (名家翻译译本库).
-    Contains canonical Chinese translations by legendary translation masters (朱生豪, 王道乾, 余光中, 巫宁坤, 傅雷, 郑振铎, 周煦良, 舒昌善, 王永年, 叶廷芳, 杜小真, 柳鸣九等),
-    along with translation school analyses, stylistic aesthetics, and translator commentaries.
+    """Query the master writers translations database (名家翻译译本库) for canonical Chinese translations by legendary masters (朱生豪, 王道乾, 余光中, 巫宁坤, 傅雷, 郑振铎, 周煦良, 舒昌善, 王永年, 叶廷芳, 杜小真, 柳鸣九), with translation-school analyses, stylistic aesthetics and translator commentaries. 'translator' filters the translator (e.g. '王道乾', '朱生豪', '余光中', '巫宁坤', '郑振铎', '周煦良', '舒昌善', '叶廷芳', '杜小真'), 'work' the Chinese work title (e.g. '情人', '哈姆雷特', '温夫人的扇子', '了不起的盖茨比', '飞鸟集', '月亮与六便士', '变形记'), 'keyword' searches the translation text, style analysis or commentary, and 'limit' caps the results (default 20). Returns a JSON string with the translations, style critiques and translator commentaries.
 
-    Args:
-        translator: Filter by translator name (e.g. '王道乾', '朱生豪', '余光中', '巫宁坤', '郑振铎', '周煦良', '舒昌善', '叶廷芳', '杜小真')
-        work: Filter by work title in Chinese (e.g. '情人', '哈姆雷特', '温夫人的扇子', '了不起的盖茨比', '飞鸟集', '月亮与六便士', '变形记')
-        keyword: Search keyword in translation text, style analysis, or translator commentary
-        limit: Max results (default 20)
-
-    Returns:
-        JSON string containing master translations, style critiques, and translator commentaries.
+    中文：检索名家翻译译本库，含翻译大师（朱生豪、王道乾、余光中、巫宁坤、傅雷、郑振铎、周煦良、舒昌善、王永年、叶廷芳、杜小真、柳鸣九等）的经典中译，以及译派分析、文体美学与译者评注。translator 限定译者（如「王道乾」「朱生豪」「余光中」「巫宁坤」「郑振铎」「周煦良」「舒昌善」「叶廷芳」「杜小真」），work 限定中文篇名（如「情人」「哈姆雷特」「温夫人的扇子」「了不起的盖茨比」「飞鸟集」「月亮与六便士」「变形记」），keyword 检索译文、风格分析或译者评注，limit 控制返回条数（默认 20）。返回 JSON 字符串，含译本、风格评析与译者评注。
     """
     try:
         import sqlite3
@@ -1083,26 +1095,24 @@ def query_master_writers_translations(
 
 
 # ── Tool: query_master_writers_golden_quotes ──────────
-@mcp.tool()
+@mcp.tool(
+    title="大师金句检索",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def query_master_writers_golden_quotes(
     writer: str = "",
     theme: str = "",
     keyword: str = "",
     limit: int = 30
 ) -> str:
-    """Query Master Writers Golden Epigrams & Paradox Matrix (大师金句库).
-    Contains canonical bilingual quotes, paradox mechanisms, cognitive subversion models,
-    theme tags, and modern advertising/brand copywriting application blueprints
-    (featuring Oscar Wilde paradoxes, Shakespeare, Duras, Fitzgerald, Hemingway, Camus, Maugham, Zweig, Borges, Tagore, Kafka).
+    """Query the master writers golden epigram and paradox matrix (大师金句库) with canonical bilingual quotes, paradox mechanisms, cognitive subversion models, theme tags and modern advertising and brand copywriting blueprints (featuring Oscar Wilde paradoxes, Shakespeare, Duras, Fitzgerald, Hemingway, Camus, Maugham, Zweig, Borges, Tagore, Kafka). 'writer' accepts Chinese or English (e.g. '王尔德', 'Oscar Wilde', '莎士比亚', '杜拉斯', '海明威', '加缪', '毛姆', '泰戈尔'), 'theme' filters the theme tag (e.g. '悦己与浪漫', '欲望与诱惑', '独立与个性', '理想主义', '硬汉精神', '反容貌焦虑', '流动的盛宴'), 'keyword' searches the English quote, Chinese translation, paradox mechanism or copywriting application, and 'limit' caps the results (default 30). Returns a JSON string with bilingual texts, rhetorical breakdowns and actionable copywriting directives.
 
-    Args:
-        writer: Filter by writer name in Chinese or English (e.g. '王尔德', 'Oscar Wilde', '莎士比亚', '杜拉斯', '海明威', '加缪', '毛姆', '泰戈尔')
-        theme: Filter by theme tag (e.g. '悦己与浪漫', '欲望与诱惑', '独立与个性', '理想主义', '硬汉精神', '反容貌焦虑', '流动的盛宴')
-        keyword: Search keyword in English quote, Chinese translation, paradox mechanism, or copywriting application
-        limit: Max results (default 30)
-
-    Returns:
-        JSON string containing matching golden epigrams with bilingual texts, rhetorical breakdown, and actionable brand copywriting directives.
+    中文：检索大师金句库，含经典双语金句、悖论机制、认知颠覆模型、主题标签与现代广告与品牌文案蓝图（覆盖王尔德悖论、莎士比亚、杜拉斯、菲茨杰拉德、海明威、加缪、毛姆、茨威格、博尔赫斯、泰戈尔、卡夫卡）。writer 支持中英文（如「王尔德」「Oscar Wilde」「莎士比亚」「杜拉斯」「海明威」「加缪」「毛姆」「泰戈尔」），theme 限定主题标签（如「悦己与浪漫」「欲望与诱惑」「独立与个性」「理想主义」「硬汉精神」「反容貌焦虑」「流动的盛宴」），keyword 检索英文金句、中文译文、悖论机制或文案应用，limit 控制返回条数（默认 30）。返回 JSON 字符串，含双语文本、修辞拆解与可落地的文案指要。
     """
     try:
         import sqlite3
@@ -1136,28 +1146,23 @@ def query_master_writers_golden_quotes(
 
 
 # ── Tool: audit_and_optimize_copywriting ──────────────
-@mcp.tool()
+@mcp.tool(
+    title="文案综合审计优化",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def audit_and_optimize_copywriting(
     text: str,
     target_brand: str = "",
     target_genre: str = ""
 ) -> str:
-    """Perform comprehensive linguistic, rhythmic, rhetorical, and advertising audit on any copy or slogan.
-    Evaluates:
-      1. Phonetic Cadence (Ping-Ze tones, Ze-Qi-Ping-Shou rule, 13-Zhe rhymes, breath flow)
-      2. Literary Genre Fingerprint (诗经/楚辞/赋/唐诗/宋词/元曲/散文/王尔德/杜拉斯/海明威)
-      3. Cognitive Tension & Paradox Subversion (A!=B, Day/Night contrast, micro-sensory triggers)
-      4. 27 Classic Advertising Books Compliance (Trout Positioning, LF8 Desires, Sugarman Slide, 4U Laws)
-      5. Text Purity & Dehydration (detection and penalization of clichés, water fluff, and Europeanized glue words)
-      6. Algorithmic Elevation (generates 3 refined variations: 声律工整格、思想悖论格、古典物象格)
+    """Perform a comprehensive linguistic, rhythmic, rhetorical and advertising audit on any copy or slogan. It evaluates six dimensions: (1) phonetic cadence — Ping-Ze tones, the Ze-Qi-Ping-Shou rule, 13-Zhe rhymes and breath flow; (2) literary genre fingerprint — 诗经/楚辞/赋/唐诗/宋词/元曲/散文/王尔德/杜拉斯/海明威; (3) cognitive tension and paradox subversion — A!=B, day/night contrast and micro-sensory triggers; (4) compliance with 27 classic advertising books — Trout positioning, LF8 desires, Sugarman slide and the 4U laws; (5) text purity and dehydration — detection and penalization of clichés, water fluff and Europeanized glue words; (6) algorithmic elevation — three refined variations. 'text' is the slogan or copy to audit, while 'target_brand' and 'target_genre' (e.g. '宋词', '王尔德', '海明威', '唐诗') are optional context. Returns a JSON string with detailed audit scores, diagnostics and the three masterclass elevation variants (声律工整格, 思想悖论格, 古典物象格).
 
-    Args:
-        text: Slogan or copywriting to audit
-        target_brand: Optional brand name to contextualize the audit
-        target_genre: Optional target literary genre (e.g. '宋词', '王尔德', '海明威', '唐诗')
-
-    Returns:
-        JSON string containing detailed audit scores, diagnostics, and 3 masterclass algorithmic elevation variants.
+    中文：对任意文案或口号做语言学、声律、修辞与广告学综合审计，评估六个维度：（1）声律节奏——平仄、仄起平收、十三辙押韵与气口流转；（2）文学体裁指纹——诗经/楚辞/赋/唐诗/宋词/元曲/散文/王尔德/杜拉斯/海明威；（3）认知张力与悖论颠覆——A!=B、昼夜对照、微感官触发；（4）27 部经典广告学合规性——特劳特定位、LF8 欲望、休格曼滑梯、4U 法则；（5）文本纯度与脱水——套话、注水词、欧化胶水词的识别与扣分；（6）算法化升华。text 为待审文案或口号，target_brand 与 target_genre（如「宋词」「王尔德」「海明威」「唐诗」）为可选语境。返回 JSON 字符串，含详细审计评分、诊断明细与 3 个大师级升华变体（声律工整格、思想悖论格、古典物象格）。
     """
     try:
         from agents.copywriting_art_auditor import CopywritingMasteryAuditor
@@ -1171,28 +1176,22 @@ def audit_and_optimize_copywriting(
 
 
 # ── Tool: audit_psycholinguistic_activation ───────────
-@mcp.tool()
+@mcp.tool(
+    title="心理语言激活审计",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def audit_psycholinguistic_activation(
     text: str,
     target_focus: str = ""
 ) -> str:
-    """Audit the neurological, psycholinguistic, and behavioral activation power of any copywriting or slogan.
-    Grounded in 10 landmark neuroscience and psychology papers:
-      - 具身神经拟真 (Pulvermüller 2005, González 2006)
-      - 躯体标记与腹内侧前额叶直觉决策 (Antonio Damasio 1994)
-      - 乔纳·伯杰 SPEACC 语言激活矩阵 (Jonah Berger 2023, Bryan 2011)
-      - 语言范畴模型与动词具身层级 (Semin & Fiedler 1988, Packard & Berger 2021)
-      - 加工流畅度与押韵即真理 (Alter & Oppenheimer 2009, McGlone 2000)
-      - 调节聚焦理论 (E. Tory Higgins 1997)
-      - VAD 情绪三维高唤醒生理驱动 (Warriner & Brysbaert 2013)
-      - 语音象征与布巴-奇奇跨模态感官通感 (Ramachandran & Hubbard 2001)
+    """Audit the neurological, psycholinguistic and behavioral activation power of any copywriting or slogan, grounded in 10 landmark neuroscience and psychology papers: embodied neural simulation (Pulvermüller 2005, González 2006), somatic markers and vmPFC intuitive decision-making (Damasio 1994), the Berger SPEACC language activation matrix (Jonah Berger 2023, Bryan 2011), the linguistic category model and verb embodiment hierarchy (Semin & Fiedler 1988, Packard & Berger 2021), processing fluency and rhyme-as-reason (Alter & Oppenheimer 2009, McGlone 2000), regulatory focus theory (Higgins 1997), VAD high-arousal physiological drive (Warriner & Brysbaert 2013) and sound symbolism (Ramachandran & Hubbard 2001). 'text' is the slogan or copywriting to analyze and 'target_focus' optionally sets the motivational orientation ('promotion' or 'prevention'). Returns a JSON string with embodied simulation scores, somatic marker relief ratios, Berger SPEACC metrics, the LCM verb hierarchy, regulatory fit and neuro-elevations.
 
-    Args:
-        text: Slogan or copywriting to analyze
-        target_focus: Optional target motivational orientation (e.g. 'promotion', 'prevention')
-
-    Returns:
-        JSON string containing embodied simulation scores, somatic marker relief ratios, Berger SPEACC metrics, LCM verb hierarchy, regulatory fit, and neuro-elevations.
+    中文：评估任意文案或口号的神经、心理语言与行为激活力，依据 10 篇神经科学与心理学里程碑文献：具身神经拟真（Pulvermüller 2005、González 2006）、躯体标记与腹内侧前额叶直觉决策（Damasio 1994）、乔纳·伯杰 SPEACC 语言激活矩阵（Jonah Berger 2023、Bryan 2011）、语言范畴模型与动词具身层级（Semin & Fiedler 1988、Packard & Berger 2021）、加工流畅度与押韵即真理（Alter & Oppenheimer 2009、McGlone 2000）、调节聚焦理论（Higgins 1997）、VAD 情绪三维高唤醒生理驱动（Warriner & Brysbaert 2013）、语音象征与跨模态感官通感（Ramachandran & Hubbard 2001）。text 为待分析文案或口号，target_focus 可选设定动机取向（'promotion' 或 'prevention'）。返回 JSON 字符串，含具身模拟评分、躯体标记释压比、Berger SPEACC 指标、语言范畴模型动词层级、调节匹配与神经升华建议。
     """
     try:
         from agents.psycholinguistic_activator import PsycholinguisticActivator
@@ -1205,25 +1204,24 @@ def audit_psycholinguistic_activation(
 
 
 # ── Tool: query_psycholinguistic_canon ────────────────
-@mcp.tool()
+@mcp.tool(
+    title="心理语言文库检索",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def query_psycholinguistic_canon(
     school_name: str = "",
     figure_or_author: str = "",
     keyword: str = "",
     limit: int = 5
 ) -> str:
-    """Query the Psycholinguistic & Neurological Activation Canon knowledge base.
-    Contains 10 seminal psychology schools, landmark research papers, neural mechanisms,
-    algorithmic formulas, and copywriting applications.
+    """Query the psycholinguistic and neurological activation canon knowledge base, which contains 10 seminal psychology schools, landmark research papers, neural mechanisms, algorithmic formulas and copywriting applications. 'school_name' optionally filters the school (e.g. '具身认知', '躯体标记', 'SPEACC', '语言范畴模型', '调节聚焦'), 'figure_or_author' the researcher (e.g. 'Damasio', 'Jonah Berger', 'Pulvermüller', 'Higgins', 'Langer'), 'keyword' searches mechanisms, papers or application insights, and 'limit' caps the results (default 5). Returns a JSON string with the matched psycholinguistic canon entries.
 
-    Args:
-        school_name: Optional school name filter (e.g. '具身认知', '躯体标记', 'SPEACC', '语言范畴模型', '调节聚焦')
-        figure_or_author: Optional researcher name (e.g. 'Damasio', 'Jonah Berger', 'Pulvermüller', 'Higgins', 'Langer')
-        keyword: Optional search keyword in mechanism, papers, or application insights
-        limit: Max results to return (default 5)
-
-    Returns:
-        JSON string with matched psycholinguistic canon entries.
+    中文：检索心理语言与神经激活经典文库，内含 10 个心理学派、里程碑研究论文、神经机制、算法公式与文案应用。school_name 可限定流派（如「具身认知」「躯体标记」「SPEACC」「语言范畴模型」「调节聚焦」），figure_or_author 可限定研究者（如「Damasio」「Jonah Berger」「Pulvermüller」「Higgins」「Langer」），keyword 检索机制、论文或应用洞察，limit 控制返回条数（默认 5）。返回 JSON 字符串，含匹配的文库条目。
     """
     try:
         conn = sqlite3.connect(str(PROJECT_ROOT / "via54_kb.db"))
@@ -1256,27 +1254,23 @@ def query_psycholinguistic_canon(
 
 
 # ── Tool: call_feishu_bot ─────────────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="飞书机器人本地调用",
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
 def call_feishu_bot(
     message: str,
     user_id: str = "",
     chat_id: str = ""
 ) -> str:
-    """Invoke the Feishu Bot Unified Adapter directly with any user command or creative query.
-    Automatically dispatches to:
-      1. Copy Polishing & De-Fluffing (if message asks for '诊断', '润色', '去爹味', '改写')
-      2. Exemplar Reverse-Engineering (if message asks for '示例文案', '为什么好', '拆解', '超越示例')
-      3. Mastery Copywriting & Neuro Audit (if message explicitly asks for '审计', '打分', '评分', '平仄检查')
-      4. Creative Puns & Double Entendre (if message asks for '双关', '谐音梗')
-      5. Full Creative Strategy Matrix with Slogans (default for all slogan/campaign creation requests like '帮霸王茶姬写5个新中式口号，要求符合声律且直击直觉')
+    """Invoke the Feishu bot unified adapter locally with any user command or creative query; it classifies the intent and dispatches automatically. Triggers: copy polishing and de-fluffing when the message asks for '诊断', '润色', '去爹味' or '改写'; exemplar reverse-engineering when it asks for '示例文案', '为什么好', '拆解' or '超越示例'; mastery copywriting and neuro audit when it explicitly asks for '审计', '打分', '评分' or '平仄检查'; creative puns and double entendre when it asks for '双关' or '谐音梗'; and the full creative strategy matrix with slogans by default for slogan or campaign requests. 'message' is the user input (e.g. '帮霸王茶姬写5个新中式口号', '审计文案：自律给我自由'), while 'user_id' and 'chat_id' are optional identifiers. Returns a JSON string with the action type, native Feishu card markdown and native Feishu interactive card payload; nothing is sent to Feishu.
 
-    Args:
-        message: User input message (e.g. '帮霸王茶姬写5个新中式口号', '审计文案：自律给我自由')
-        user_id: Optional user identifier
-        chat_id: Optional chat/channel identifier
-
-    Returns:
-        JSON string containing action type, native Feishu card markdown, and native Feishu interactive card payload.
+    中文：在本地调用飞书机器人统一适配器处理任意用户指令或创意请求，自动识别意图并分派。触发规则：消息含「诊断」「润色」「去爹味」「改写」时走文案润色去爹味；含「示例文案」「为什么好」「拆解」「超越示例」时走标杆文案逆向拆解；含「审计」「打分」「评分」「平仄检查」时走大师级文案与神经审计；含「双关」「谐音梗」时走双关谐音梗生成；其余口号或传播诉求默认走完整创意策略矩阵并产出多个口号方案。message 为用户输入（如「帮霸王茶姬写5个新中式口号」「审计文案：自律给我自由」），user_id 与 chat_id 可选。返回 JSON 字符串，含动作类型、飞书卡片 markdown 与交互卡片 JSON；不会真的向飞书发送消息。
     """
     try:
         from integrations.feishu_bot_adapter import FeishuBotAdapter
@@ -1288,19 +1282,22 @@ def call_feishu_bot(
 
 
 # ── Tool: push_feishu_webhook ─────────────────────────
-@mcp.tool()
+@mcp.tool(
+    title="飞书Webhook推送",
+    annotations=ToolAnnotations(
+        readOnlyHint=False,
+        destructiveHint=False,
+        idempotentHint=False,
+        openWorldHint=True,
+    ),
+)
 def push_feishu_webhook(
     webhook_url: str,
     message: str
 ) -> str:
-    """Generate a Feishu creative card from user message and push it directly to a Feishu Group Webhook URL.
+    """Generate a Feishu creative card from a user message and push it to a Feishu group webhook URL, which sends a real HTTP request to open.feishu.cn. 'webhook_url' is the custom robot webhook and 'message' is the creative request to process. Returns a JSON string with the action type, push delivery status and a card markdown preview.
 
-    Args:
-        webhook_url: The Feishu Custom Robot Webhook URL (starts with https://open.feishu.cn/open-apis/bot/v2/hook/...)
-        message: The creative request or message to process and push
-
-    Returns:
-        JSON string containing the push delivery status and generated card preview.
+    中文：根据用户消息生成飞书创意卡片，并推送至飞书群自定义机器人 webhook（会向 open.feishu.cn 发起真实 HTTP 请求）。webhook_url 为自定义机器人地址，message 为待处理的创意请求。返回 JSON 字符串，含动作类型、推送状态与卡片 markdown 预览。
     """
     try:
         from integrations.feishu_bot_adapter import FeishuBotAdapter
@@ -1317,8 +1314,26 @@ def push_feishu_webhook(
 
 
 # ── Entry point ───────────────────────────────────────
+
+
+def _enforce_additional_properties_false(server: MCPServer) -> None:
+    """Add "additionalProperties": false to every registered tool's inputSchema."""
+    manager = getattr(server, "_tool_manager", None)
+    tools = getattr(manager, "_tools", None)
+    if not isinstance(tools, dict):
+        return
+    for tool in tools.values():
+        params = getattr(tool, "parameters", None)
+        if isinstance(params, dict):
+            params["additionalProperties"] = False
+
+
+_enforce_additional_properties_false(mcp)
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")
+
 
 
 
