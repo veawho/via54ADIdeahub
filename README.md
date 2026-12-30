@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.veawho/via54adieahub -->
+
 <!-- via54Lab-brand-header:start -->
 <div align="center">
   <img src="./assets/via54-icon-128.png?v=70" alt="via54ADIdeahub" width="64" height="64" />
@@ -51,15 +53,26 @@
 
 ### 1. 安装（当前为源码安装）
 
-没有 `pyproject.toml`，也不发布到 PyPI；MCP 服务端直接在仓库根目录运行：
+```bash
+pip install via54adieahub==0.1.0
+# 镜像同步延迟时可走官方源：
+# pip install via54adieahub==0.1.0 --index-url https://pypi.org/simple/
+```
+
+源码安装（保留仓库根目录直接运行的方式，仍可用）：
 
 ```bash
 git clone https://github.com/veawho/via54ADIdeahub.git
 cd via54ADIdeahub
-python3 -m venv .mcp_venv
-source .mcp_venv/bin/activate           # Windows: .\.mcp_venv\Scripts\Activate.ps1
-pip install -r requirements.txt         # mcp>=1.0.0 / pyyaml / fpdf2 / pypdf
+pip install -e .
 ```
+
+**数据与写入位置**
+
+- 知识库数据随包分发（案例概览、7 大圈层语境、品牌画像、合规规则），装完即可用，无需额外下载。
+- 数据解析三级回退：`VIA54_ADIDEAHUB_DATA` → 包内数据 → 仓库根目录。
+- 首次运行把可写数据播种到用户目录：Windows `%LOCALAPPDATA%\via54ADIdeahub`，Linux/macOS `~/.local/share/via54ADIdeahub`；设置 `VIA54_ADIDEAHUB_DATA` 可整体改到自定义路径。
+- 站点包目录零写入，升级 wheel 不会覆盖你自己的知识库改动。
 
 仓库自带的 `run_mcp_server.sh` 会自动挑解释器：优先 `$VIA54_ADIDEHUB_PYTHON`，其次 `.mcp_venv/bin/python`（Windows 为 `Scripts\python.exe`），最后回落到系统 `python3` / `python`。
 
@@ -100,10 +113,10 @@ claude mcp add via54adideahub -- python /absolute/path/via54ADIdeahub/mcp_server
 
 ### 5. 能力与权限
 
-- **文件系统**：只读仓库内 `docs/AD_CASES_KB/`、`via54_kb_okf_bundle/` 与 `via54_rag/` 的检索数据，不写任何本地文件。
+- **文件系统**：读取随包分发的知识库数据；可写目录仅限用户数据目录（默认 `%LOCALAPPDATA%\via54ADIdeahub`，或 `VIA54_ADIDEAHUB_DATA` 指定路径），站点包与仓库文件不写。
 - **网络**：默认离线；只有 `push_feishu_webhook`（向群 Webhook 推卡片）与 `call_feishu_bot`（调本地飞书适配器）会发起外部请求。
 - **凭据**：飞书 Webhook 地址 / 机器人参数由工具入参逐次传入，形如 `https://open.feishu.cn/open-apis/bot/v2/hook/<YOUR_WEBHOOK_TOKEN>`，仓库不保存 token。
-- **默认写入位置**：无（除飞书外发之外无副作用）。
+- **默认写入位置**：用户数据目录下的 `vector.db`、`via54_kb.db`、`knowledge/brand_profiles/`；可用 `VIA54_ADIDEAHUB_DATA` 改路径。
 
 ## 🚀 核心能力矩阵
 

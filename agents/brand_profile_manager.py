@@ -12,12 +12,14 @@ from typing import Dict, List, Any, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
+# 数据 / 数据库路径统一走三级回退解析（env → 包内 → 仓库根）
+from via54adieahub_data import brand_profiles_dir  # noqa: E402
 
 class BrandProfileManager:
     """Manages brand tone profiles, forbidden words, and cadence preferences."""
 
     def __init__(self, profile_dir: Optional[Path] = None):
-        self.profile_dir = profile_dir or (PROJECT_ROOT / "knowledge" / "brand_profiles")
+        self.profile_dir = profile_dir or brand_profiles_dir()
         self.profile_dir.mkdir(parents=True, exist_ok=True)
 
     def list_profiles(self) -> List[Dict[str, Any]]:

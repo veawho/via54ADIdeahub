@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.veawho/via54adieahub",
+  "title": "via54ADIdeahub",
+  "description": "Ad creative case KB MCP server: TF-IDF RAG search, brand profiles, copy polishing.",
+  "version": "0.1.0",
+  "websiteUrl": "https://github.com/veawho/via54ADIdeahub",
+  "repository": {
+    "url": "https://github.com/veawho/via54ADIdeahub",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "via54adieahub",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

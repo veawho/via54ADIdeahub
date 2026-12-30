@@ -17,6 +17,8 @@ from typing import Dict, List, Any, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
+# 数据 / 数据库路径统一走三级回退解析（env → 包内 → 仓库根）
+from via54adieahub_data import kb_db_path, knowledge_file  # noqa: E402
 
 from agents.master_linguistic_engine import MasterLinguisticEngine
 from agents.copywriting_art_auditor import CopywritingMasteryAuditor
@@ -27,8 +29,8 @@ class CopyPolisher:
     """Intelligent Copywriting Diagnostics & Polishing Assistant v2.14."""
 
     def __init__(self, db_path: Optional[Path] = None):
-        self.db_path = db_path or (PROJECT_ROOT / "via54_kb.db")
-        self.compliance_path = PROJECT_ROOT / "knowledge" / "compliance_rules.json"
+        self.db_path = db_path or kb_db_path()
+        self.compliance_path = knowledge_file("compliance_rules.json")
         self.linguistic_engine = MasterLinguisticEngine()
         self.mastery_auditor = CopywritingMasteryAuditor(self.db_path)
         self.psycholinguistic_activator = PsycholinguisticActivator(self.db_path)

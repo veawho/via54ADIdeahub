@@ -19,6 +19,8 @@ from typing import Dict, List, Any, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
+# 数据 / 数据库路径统一走三级回退解析（env → 包内 → 仓库根）
+from via54adieahub_data import kb_db_path, audience_language_dir  # noqa: E402
 
 from via54_store.store import KBStore
 from via54_store.retrieval import HybridRetriever
@@ -38,10 +40,10 @@ class CreativeReasoner:
     """Masterclass Creative Director & Linguistic Alchemy Engine v2.5."""
 
     def __init__(self, db_path: Optional[Path] = None):
-        self.db_path = db_path or (PROJECT_ROOT / "via54_kb.db")
+        self.db_path = db_path or kb_db_path()
         self.store = KBStore(self.db_path)
         self.retriever = HybridRetriever(self.store)
-        self.subculture_dir = PROJECT_ROOT / "audience_language"
+        self.subculture_dir = audience_language_dir()
         self.brand_manager = BrandProfileManager()
         self.linguistic_engine = MasterLinguisticEngine()
         self.rhetorical_synthesizer = RhetoricalAlchemySynthesizer(self.db_path)

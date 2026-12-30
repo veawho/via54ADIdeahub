@@ -1,0 +1,105 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "via54adieahub"
+version = "0.1.0"
+description = "via54ADIdeahub MCP server: advertising and medical-communication creative case knowledge base with TF-IDF RAG search, exposed as Model Context Protocol tools over stdio"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Devin Wei", email = "veawho@gmail.com" }]
+keywords = ["mcp", "model-context-protocol", "server", "stdio", "rag", "advertising", "creative-ideation", "knowledge-base", "chinese-copywriting"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  # 本项目采用 MIT / via54Lab SAL 双授权，可任选其一，默认 MIT（OSI 认可）。
+  # 详见 LICENSING.md、LICENSE（MIT 全文）与 LICENSE-SAL（SAL 全文）。
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Office/Business",
+]
+dependencies = [
+  "mcp>=2.3.0",
+  "pypdf>=4.0.0",
+  "pypinyin>=0.49",
+  "pyyaml>=6.0.0",
+]
+
+[project.optional-dependencies]
+# scripts/ 下的采集与审计脚本专用（不随包安装）
+scripts = [
+  "pillow>=10.0",
+  "pdfplumber>=0.11",
+  "requests>=2.31",
+]
+dev = [
+  "pytest>=8.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/veawho/via54ADIdeahub"
+Repository = "https://github.com/veawho/via54ADIdeahub"
+
+[project.scripts]
+via54adieahub = "mcp_server:main"
+via54adieahub-mcp = "mcp_server:main"
+
+[tool.setuptools]
+# 单文件入口模块（仓库根目录，不作为包）
+py-modules = ["mcp_server", "via54_rag_search"]
+
+# 显式列出打包的包：不使用 packages.find，因为下面两个「数据子包」
+# 的源码目录并不在本包目录下，需要 package-dir 显式映射。
+packages = [
+  "via54_rag",
+  "via54_okf",
+  "via54_store",
+  "agents",
+  "integrations",
+  "via54adieahub_data",
+  "via54adieahub_data.ad_cases_kb",
+  "via54adieahub_data.kb_okf_bundle",
+  "via54adieahub_data.audience_language",
+  "via54adieahub_data.knowledge",
+]
+
+[tool.setuptools.package-dir]
+# 知识库数据以「子包」形式随 wheel 分发：构建时直接读取仓库现有目录，
+# 不复制、不移动源目录（仓库体积不翻倍）。
+"via54adieahub_data.ad_cases_kb" = "docs/AD_CASES_KB"
+"via54adieahub_data.kb_okf_bundle" = "via54_kb_okf_bundle"
+"via54adieahub_data.audience_language" = "audience_language"
+"via54adieahub_data.knowledge" = "knowledge"
+
+[tool.setuptools.package-data]
+# 递归 glob（setuptools 对 ** 使用 glob(recursive=True)）。
+# 注意：不包含 *.db / *.sqlite —— 运行期数据库按需生成，只进用户数据目录。
+"via54adieahub_data.ad_cases_kb" = [
+  "**/*.md", "**/*.json", "**/*.yaml", "**/*.yml", "**/*.txt", "**/*.csv",
+]
+"via54adieahub_data.kb_okf_bundle" = [
+  "**/*.md", "**/*.json", "**/*.yaml", "**/*.yml", "**/*.txt",
+]
+"via54adieahub_data.audience_language" = [
+  "**/*.md", "**/*.json",
+]
+# knowledge/ 只带运行期真实读取的 3 处资源（白名单）：
+#   brand_profiles/*.json   -> BrandProfileManager（可写，首次运行播种到用户目录）
+#   compliance_rules.json   -> CopyPolisher
+#   master_copywriting_books.json -> MasterBookMethodologyFuser
+# 其余语料（classical_chinese_*、master_writers_*、psycholinguistic_* 等）
+# 与 knowledge/books/*.md 仅供离线 build_*.py 使用，不随包分发。
+"via54adieahub_data.knowledge" = [
+  "brand_profiles/*.json",
+  "compliance_rules.json",
+  "master_copywriting_books.json",
+]
+
+# 未纳入分发的目录（本配置为显式白名单，以下目录自然不被包含）：
+#   tests/ scripts/ tools/ cmd/ docs/(除 AD_CASES_KB)  cases/ data/ compressed/
+#   _archive/ assets/ skills/ .venv/ __pycache__/ 以及 .db 运行期文件
+#   knowledge/ 与 audience_language/ 已作为数据子包映射，但只带白名单内的文件。
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

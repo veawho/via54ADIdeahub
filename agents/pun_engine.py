@@ -13,12 +13,14 @@ from typing import Dict, List, Any, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
+# 数据 / 数据库路径统一走三级回退解析（env → 包内 → 仓库根）
+from via54adieahub_data import kb_db_path  # noqa: E402
 
 class PunEngine:
     """Intelligent Double Entendre & Conceptual Wordplay Engine."""
 
     def __init__(self, db_path: Optional[Path] = None):
-        self.db_path = db_path or (PROJECT_ROOT / "via54_kb.db")
+        self.db_path = db_path or kb_db_path()
 
     def get_benchmarks(self, audience_type: str = "", limit: int = 5) -> List[Dict[str, Any]]:
         """Retrieve established high-scoring pun benchmarks."""

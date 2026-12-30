@@ -20,16 +20,65 @@ import re
 import sqlite3
 from pathlib import Path
 
-# Ensure the project root is on sys.path so we can import via54_rag
-PROJECT_ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(PROJECT_ROOT))
+# Ensure the module directory is on sys.path so we can import via54_rag
+SRC_ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(SRC_ROOT))
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
-# ── Paths ──────────────────────────────────────────────
-KB_CASES_DIR = PROJECT_ROOT / "docs" / "AD_CASES_KB" / "05_CASES" / "By_Industry"
-BUNDLE_DIR = PROJECT_ROOT / "via54_kb_okf_bundle"
+
+# ── Paths（三级回退）──────────────────────────────────
+# ① 环境变量 VIA54_ADIDEAHUB_DATA 指定的数据根目录
+# ② 随包分发的数据目录（pip install 场景，via54adieahub_data 子包）
+# ③ 仓库根目录（源码直接运行场景）
+def _fallback_paths() -> dict:
+    """via54adieahub_data 不可用时的兜底解析（环境变量 / 仓库根目录）。"""
+    env = os.environ.get("VIA54_ADIDEAHUB_DATA")
+    if env and env.strip():
+        base = Path(env).expanduser()
+        ad = base / "AD_CASES_KB"
+        if not ad.is_dir():
+            ad = base / "docs" / "AD_CASES_KB"
+        bundle = base / "via54_kb_okf_bundle"
+        if not bundle.is_dir():
+            bundle = base / "kb_okf_bundle"
+        return {"source": "env", "root": base, "ad_cases_kb": ad,
+                "okf_bundle": bundle, "writable": base}
+    return {"source": "source", "root": SRC_ROOT,
+            "ad_cases_kb": SRC_ROOT / "docs" / "AD_CASES_KB",
+            "okf_bundle": SRC_ROOT / "via54_kb_okf_bundle",
+            "writable": Path.home() / ".via54ADIdeahub"}
+
+
+try:  # 随包数据子包（pip install 场景）
+    from via54adieahub_data import resolve_data_dirs as _resolve_data_dirs
+
+    _PATHS = _resolve_data_dirs()
+except Exception:  # 老版本检出或包装缺失时退化为仓库根目录布局
+    _PATHS = _fallback_paths()
+
+_DATA_SOURCE = _PATHS["source"]
+DATA_ROOT = Path(_PATHS["root"])          # 只读知识库数据根
+DATA_WRITE_DIR = Path(_PATHS["writable"])  # 可写目录（向量库 / 本地 KB 数据库）
+KB_CASES_DIR = Path(_PATHS["ad_cases_kb"]) / "05_CASES" / "By_Industry"
+BUNDLE_DIR = Path(_PATHS["okf_bundle"])
+RAG_DB_PATH = DATA_WRITE_DIR / "vector.db"
+KB_DB_PATH = DATA_WRITE_DIR / "via54_kb.db"
+PROJECT_ROOT = SRC_ROOT  # 兼容旧引用：仅表示本模块所在目录
+
+try:  # 可写目录必须存在，否则 sqlite 建库失败
+    DATA_WRITE_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass
+
+
+def _rel(target) -> str:
+    """相对只读数据根的可读路径；跨根时退回绝对路径。"""
+    try:
+        return str(Path(target).relative_to(DATA_ROOT))
+    except ValueError:
+        return str(target)
 
 # ── MCP Server ────────────────────────────────────────
 mcp = MCPServer(
@@ -207,8 +256,8 @@ def get_kb_stats() -> str:
                 bundle_cases = list(d.iterdir())
 
         # Check RAG database
-        rag_db_path = PROJECT_ROOT / "vector.db"
-        kb_db_path = PROJECT_ROOT / "via54_kb.db"
+        rag_db_path = RAG_DB_PATH
+        kb_db_path = KB_DB_PATH
 
         return json.dumps({
             "total_cases": len(cases),
@@ -221,6 +270,9 @@ def get_kb_stats() -> str:
             "rag_db_exists": rag_db_path.exists(),
             "kb_db_exists": kb_db_path.exists(),
             "project_path": str(PROJECT_ROOT),
+            "data_source": _DATA_SOURCE,
+            "data_root": str(DATA_ROOT),
+            "write_dir": str(DATA_WRITE_DIR),
         }, ensure_ascii=False, indent=2)
     except Exception as e:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
@@ -260,7 +312,7 @@ def _scan_cases(
                         "industry": ind_dir.name,
                         "brand": brand_dir.name,
                         "case_name": case_name,
-                        "path": str(case_dir.relative_to(PROJECT_ROOT)),
+                        "path": _rel(case_dir),
                     }
 
                     # Extract award from case name
@@ -296,7 +348,7 @@ def _scan_cases(
                     "industry": "",
                     "brand": case_brand,
                     "case_name": name.replace("_00_案例概述.md", ""),
-                    "path": str(f.relative_to(PROJECT_ROOT)),
+                    "path": _rel(f),
                     "source": "bundle",
                 })
                 if len(cases) >= limit:
@@ -649,7 +701,7 @@ def query_copywriting_books(keyword: str = "", book_id: str = "") -> str:
     """
     try:
         import sqlite3
-        db_path = PROJECT_ROOT / "via54_kb.db"
+        db_path = KB_DB_PATH
         conn = sqlite3.connect(str(db_path))
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
@@ -703,7 +755,7 @@ def query_multi_platform_golden_quotes(
     """
     try:
         import sqlite3
-        db_path = PROJECT_ROOT / "via54_kb.db"
+        db_path = KB_DB_PATH
         conn = sqlite3.connect(str(db_path))
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
@@ -751,7 +803,7 @@ def query_divine_translations(
     """
     try:
         import sqlite3
-        db_path = PROJECT_ROOT / "via54_kb.db"
+        db_path = KB_DB_PATH
         conn = sqlite3.connect(str(db_path))
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
@@ -800,7 +852,7 @@ def query_classical_chinese_poetry(
     """
     try:
         import sqlite3
-        db_path = PROJECT_ROOT / "via54_kb.db"
+        db_path = KB_DB_PATH
         conn = sqlite3.connect(str(db_path))
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
@@ -851,7 +903,7 @@ def query_oscar_wilde_epigrams(
     """
     try:
         import sqlite3
-        db_path = PROJECT_ROOT / "via54_kb.db"
+        db_path = KB_DB_PATH
         conn = sqlite3.connect(str(db_path))
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
@@ -901,7 +953,7 @@ def query_classical_chinese_fulltext(
     """
     try:
         import sqlite3
-        db_path = PROJECT_ROOT / "via54_kb.db"
+        db_path = KB_DB_PATH
         conn = sqlite3.connect(str(db_path))
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
@@ -956,7 +1008,7 @@ def query_classical_chinese_golden_quotes(
     """
     try:
         import sqlite3
-        db_path = PROJECT_ROOT / "via54_kb.db"
+        db_path = KB_DB_PATH
         conn = sqlite3.connect(str(db_path))
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
@@ -1011,7 +1063,7 @@ def query_master_writers_originals(
     """
     try:
         import sqlite3
-        db_path = PROJECT_ROOT / "via54_kb.db"
+        db_path = KB_DB_PATH
         conn = sqlite3.connect(str(db_path))
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
@@ -1065,7 +1117,7 @@ def query_master_writers_translations(
     """
     try:
         import sqlite3
-        db_path = PROJECT_ROOT / "via54_kb.db"
+        db_path = KB_DB_PATH
         conn = sqlite3.connect(str(db_path))
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
@@ -1116,7 +1168,7 @@ def query_master_writers_golden_quotes(
     """
     try:
         import sqlite3
-        db_path = PROJECT_ROOT / "via54_kb.db"
+        db_path = KB_DB_PATH
         conn = sqlite3.connect(str(db_path))
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
@@ -1224,7 +1276,7 @@ def query_psycholinguistic_canon(
     中文：检索心理语言与神经激活经典文库，内含 10 个心理学派、里程碑研究论文、神经机制、算法公式与文案应用。school_name 可限定流派（如「具身认知」「躯体标记」「SPEACC」「语言范畴模型」「调节聚焦」），figure_or_author 可限定研究者（如「Damasio」「Jonah Berger」「Pulvermüller」「Higgins」「Langer」），keyword 检索机制、论文或应用洞察，limit 控制返回条数（默认 5）。返回 JSON 字符串，含匹配的文库条目。
     """
     try:
-        conn = sqlite3.connect(str(PROJECT_ROOT / "via54_kb.db"))
+        conn = sqlite3.connect(str(KB_DB_PATH))
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
@@ -1331,8 +1383,13 @@ def _enforce_additional_properties_false(server: MCPServer) -> None:
 _enforce_additional_properties_false(mcp)
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Run the via54ADIdeahub MCP server over stdio (console_scripts entry point)."""
     mcp.run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()
 
 
 

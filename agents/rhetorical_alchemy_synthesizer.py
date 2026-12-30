@@ -24,6 +24,8 @@ except ImportError:
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
+# 数据 / 数据库路径统一走三级回退解析（env → 包内 → 仓库根）
+from via54adieahub_data import kb_db_path  # noqa: E402
 
 # ── 1. 十三辙韵部简表 (Shi-San-Zhe Rhyme Categories) ──────────────────
 RHYME_CATEGORIES = {
@@ -170,7 +172,7 @@ class RhetoricalAlchemySynthesizer:
     """State-of-the-Art Rhetorical Synthesis & Reflection Loop Engine."""
 
     def __init__(self, db_path: Optional[Path] = None):
-        self.db_path = db_path or (PROJECT_ROOT / "via54_kb.db")
+        self.db_path = db_path or kb_db_path()
         self.cadence_engine = PingZeRhymeEngine()
 
     def detect_awareness_stage(self, brief_goal: str, target_audience: str) -> Dict[str, Any]:

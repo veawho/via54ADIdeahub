@@ -10,7 +10,29 @@ import pypdf
 
 # ── 配置 ──────────────────────────────────────────
 _HERE = Path(__file__).resolve().parent
-DB_PATH = str(_HERE / "vector.db")
+
+
+def _resolve_db_path() -> str:
+    """向量库落点：① VIA54_ADIDEAHUB_DATA ② 平台用户数据目录。
+
+    pip 安装后包目录（site-packages）通常不可写，因此绝不落在包内。
+    """
+    try:
+        from via54adieahub_data import user_data_root
+        root_dir = Path(user_data_root())
+    except Exception:
+        env = os.environ.get("VIA54_ADIDEAHUB_DATA")
+        if env and env.strip():
+            root_dir = Path(env).expanduser()
+        elif os.name == "nt":
+            root_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "via54ADIdeahub"
+        else:
+            root_dir = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "via54ADIdeahub"
+    root_dir.mkdir(parents=True, exist_ok=True)
+    return str(root_dir / "vector.db")
+
+
+DB_PATH = _resolve_db_path()
 PDF_DIR = os.path.expanduser("~/Desktop/创意案例库")
 CHUNK_SIZE = 300        # 每段字符数
 CHUNK_OVERLAP = 50      # 重叠字符数
@@ -30,7 +52,7 @@ _STOPWORDS = frozenset({
 # 中文字符 unigram（单字）+ bigram（双字滑动窗口）
 MIN_CN_CHAR = 2         # 最少中文字符数（过滤碎片）
 
-os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+# DB 目录已在 _resolve_db_path() 中确保存在
 
 # ── SQLite 初始化 ──────────────────────────────────
 def init_db():

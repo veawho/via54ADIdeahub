@@ -26,13 +26,15 @@ from typing import Dict, List, Any, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
+# 数据 / 数据库路径统一走三级回退解析（env → 包内 → 仓库根）
+from via54adieahub_data import kb_db_path, knowledge_file  # noqa: E402
 
 
 class MasterBookMethodologyFuser:
     """Fuses 24 classic advertising book theories into generative strategy and copy heuristics."""
 
     def __init__(self, db_path: Optional[Path] = None):
-        self.db_path = db_path or (PROJECT_ROOT / "via54_kb.db")
+        self.db_path = db_path or kb_db_path()
         self._load_books_cache()
 
     def _load_books_cache(self):
@@ -60,7 +62,7 @@ class MasterBookMethodologyFuser:
             conn.close()
         except Exception:
             # Fallback to json file
-            json_file = PROJECT_ROOT / "knowledge" / "master_copywriting_books.json"
+            json_file = knowledge_file("master_copywriting_books.json")
             if json_file.exists():
                 data = json.loads(json_file.read_text(encoding="utf-8"))
                 for b in data.get("books", []):

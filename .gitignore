@@ -38,3 +38,5 @@ via54_rag/vector.db
 via54_rag/test.db
 vector.db
 via54_kb.db
+# setuptools sdist 临时目录
+via54adieahub-*/
