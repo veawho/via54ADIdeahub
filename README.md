@@ -34,7 +34,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![MCP Standard](https://img.shields.io/badge/MCP-1.0.0-green.svg)](https://modelcontextprotocol.io/)
-[![License: AGPL v3](https://img.shields.io/badge/license-via54Lab_No--Claude--Code-crimson.svg)](LICENSE)
+[![License: MIT OR SAL](https://img.shields.io/badge/license-MIT%20OR%20SAL-blue.svg)](LICENSING.md)
 [![Tests: 22/22 Passing](https://img.shields.io/badge/tests-22%2F22%20passed-brightgreen.svg)](tests/)
 [![Architecture: Hybrid RAG](https://img.shields.io/badge/RAG-Hybrid%20%2B%20Critic-orange.svg)](DESIGN.md)
 
@@ -46,6 +46,64 @@
 > 深度逆向全网经典文案与大品牌口号，提炼 **【读音声韵 + 意义张力 + 0.5秒神经直觉】** 三大底层公理，融合 **7 大垂直圈层真实语境库**、**中英文混合咬合算法**、**文案深度体检与脱水重构 (Copy Polisher)**、**概念双关推演引擎 (Pun Engine)** 与 **Critic 独立质检评分机制**，通过 **MCP (Model Context Protocol)** 协议赋能 AI 编程与创意工作流。
 
 ---
+
+## 📦 安装与 MCP 客户端配置 / Install & MCP Client Setup
+
+### 1. 安装（当前为源码安装）
+
+没有 `pyproject.toml`，也不发布到 PyPI；MCP 服务端直接在仓库根目录运行：
+
+```bash
+git clone https://github.com/veawho/via54ADIdeahub.git
+cd via54ADIdeahub
+python3 -m venv .mcp_venv
+source .mcp_venv/bin/activate           # Windows: .\.mcp_venv\Scripts\Activate.ps1
+pip install -r requirements.txt         # mcp>=1.0.0 / pyyaml / fpdf2 / pypdf
+```
+
+仓库自带的 `run_mcp_server.sh` 会自动挑解释器：优先 `$VIA54_ADIDEHUB_PYTHON`，其次 `.mcp_venv/bin/python`（Windows 为 `Scripts\python.exe`），最后回落到系统 `python3` / `python`。
+
+### 2. Claude Code
+
+```bash
+claude mcp add via54adideahub -- python /absolute/path/via54ADIdeahub/mcp_server.py
+```
+
+### 3. Cursor / 通用客户端（`mcpServers`）
+
+```json
+{
+  "mcpServers": {
+    "via54adideahub": {
+      "command": "python",
+      "args": ["/absolute/path/via54ADIdeahub/mcp_server.py"],
+      "env": {}
+    }
+  }
+}
+```
+
+### 4. VS Code（GitHub Copilot）
+
+写进 `~/.copilot/mcp-config.json` 或工作区根目录的 `.mcp.json`（用 `mcpServers`）：
+
+```json
+{
+  "mcpServers": {
+    "via54adideahub": {
+      "command": "python",
+      "args": ["D:/work/via54ADIdeahub/mcp_server.py"]
+    }
+  }
+}
+```
+
+### 5. 能力与权限
+
+- **文件系统**：只读仓库内 `docs/AD_CASES_KB/`、`via54_kb_okf_bundle/` 与 `via54_rag/` 的检索数据，不写任何本地文件。
+- **网络**：默认离线；只有 `push_feishu_webhook`（向群 Webhook 推卡片）与 `call_feishu_bot`（调本地飞书适配器）会发起外部请求。
+- **凭据**：飞书 Webhook 地址 / 机器人参数由工具入参逐次传入，形如 `https://open.feishu.cn/open-apis/bot/v2/hook/<YOUR_WEBHOOK_TOKEN>`，仓库不保存 token。
+- **默认写入位置**：无（除飞书外发之外无副作用）。
 
 ## 🚀 核心能力矩阵
 
@@ -184,7 +242,7 @@ PYTHONPATH=. python3 -m unittest discover -s tests
 ---
 
 ## 📄 License
-本项目采用 [AGPL-3.0 License](LICENSE) 开源协议。
+本项目采用 **双授权（dual licensing）**：默认 [MIT](LICENSE)，亦可选择 [via54Lab SAL v1.0（Anti-Claude-Code）](LICENSE-SAL)，选择规则见 [LICENSING.md](LICENSING.md)。
 
 <!-- via54Lab-brand-footer:start -->
 <br/>
