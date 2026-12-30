@@ -3,7 +3,7 @@
   "name": "io.github.veawho/via54adieahub",
   "title": "via54ADIdeahub",
   "description": "Ad creative case KB MCP server: TF-IDF RAG search, brand profiles, copy polishing.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "websiteUrl": "https://github.com/veawho/via54ADIdeahub",
   "repository": {
     "url": "https://github.com/veawho/via54ADIdeahub",
@@ -13,7 +13,7 @@
     {
       "registryType": "pypi",
       "identifier": "via54adieahub",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "transport": {
         "type": "stdio"
       }

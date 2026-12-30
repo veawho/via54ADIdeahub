@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "via54adieahub"
-version = "0.1.0"
+version = "0.1.1"
 description = "via54ADIdeahub MCP server: advertising and medical-communication creative case knowledge base with TF-IDF RAG search, exposed as Model Context Protocol tools over stdio"
 readme = "README.md"
 requires-python = ">=3.10"

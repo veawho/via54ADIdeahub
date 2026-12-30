@@ -54,9 +54,9 @@
 ### 1. 安装（当前为源码安装）
 
 ```bash
-pip install via54adieahub==0.1.0
+pip install via54adieahub==0.1.1
 # 镜像同步延迟时可走官方源：
-# pip install via54adieahub==0.1.0 --index-url https://pypi.org/simple/
+# pip install via54adieahub==0.1.1 --index-url https://pypi.org/simple/
 ```
 
 源码安装（保留仓库根目录直接运行的方式，仍可用）：
@@ -73,6 +73,7 @@ pip install -e .
 - 数据解析三级回退：`VIA54_ADIDEAHUB_DATA` → 包内数据 → 仓库根目录。
 - 首次运行把可写数据播种到用户目录：Windows `%LOCALAPPDATA%\via54ADIdeahub`，Linux/macOS `~/.local/share/via54ADIdeahub`；设置 `VIA54_ADIDEAHUB_DATA` 可整体改到自定义路径。
 - 站点包目录零写入，升级 wheel 不会覆盖你自己的知识库改动。
+- 离线重建知识库的脚本集中在仓库 `knowledge_runtime/`，不进 wheel；它们仍以仓库根目录为 `PROJECT_ROOT`，调用方式不变。
 
 仓库自带的 `run_mcp_server.sh` 会自动挑解释器：优先 `$VIA54_ADIDEHUB_PYTHON`，其次 `.mcp_venv/bin/python`（Windows 为 `Scripts\python.exe`），最后回落到系统 `python3` / `python`。
 
