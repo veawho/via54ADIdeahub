@@ -84,19 +84,27 @@ class CreativeReasoner:
         """Retrieve verified historical creative cases from SQLite and Vector DB with fact isolation."""
         conn = sqlite3.connect(str(self.db_path))
         conn.row_factory = sqlite3.Row
-        cursor = conn.cursor()
-
-        like_q = f"%{query}%"
-        cursor.execute("""
-            SELECT * FROM creative_cases
-            WHERE title LIKE ? OR brand LIKE ? OR industry LIKE ? OR consumer_trend LIKE ? OR social_meme_tags LIKE ?
-            ORDER BY published_year DESC
-            LIMIT ?
-        """, (like_q, like_q, like_q, like_q, like_q, top_k))
-        sql_rows = [dict(r) for r in cursor.fetchall()]
+        try:
+            cursor = conn.cursor()
+            like_q = f"%{query}%"
+            try:
+                cursor.execute("""
+                    SELECT * FROM creative_cases
+                    WHERE title LIKE ? OR brand LIKE ? OR industry LIKE ? OR consumer_trend LIKE ? OR social_meme_tags LIKE ?
+                    ORDER BY published_year DESC
+                    LIMIT ?
+                """, (like_q, like_q, like_q, like_q, like_q, top_k))
+                sql_rows = [dict(r) for r in cursor.fetchall()]
+            except sqlite3.OperationalError:
+                sql_rows = []
+        finally:
+            conn.close()
 
         if len(sql_rows) < top_k:
-            rag_hits = self.retriever.search(query, top_k=top_k)
+            try:
+                rag_hits = self.retriever.search(query, top_k=top_k)
+            except sqlite3.OperationalError:
+                rag_hits = []
             for h in rag_hits:
                 sql_rows.append({
                     "brand": h.get("title", ""),
@@ -107,7 +115,6 @@ class CreativeReasoner:
                     "source": "rag_kb (verified historical)",
                 })
 
-        conn.close()
         return sql_rows[:top_k]
 
     def retrieve_pun_cases(self, audience_type: str = "", top_k: int = 3) -> List[Dict[str, Any]]:

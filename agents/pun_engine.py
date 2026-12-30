@@ -26,20 +26,22 @@ class PunEngine:
         """Retrieve established high-scoring pun benchmarks."""
         conn = sqlite3.connect(str(self.db_path))
         conn.row_factory = sqlite3.Row
-        cursor = conn.cursor()
-        
-        if audience_type and audience_type != "default":
-            cursor.execute("""
-            SELECT * FROM pun_cases 
-            WHERE (audience_type = ? OR audience_type = 'default')
-            ORDER BY quality_score DESC LIMIT ?
-            """, (audience_type, limit))
-        else:
-            cursor.execute("SELECT * FROM pun_cases ORDER BY quality_score DESC LIMIT ?", (limit,))
-            
-        rows = [dict(r) for r in cursor.fetchall()]
-        conn.close()
-        return rows
+        try:
+            cursor = conn.cursor()
+            try:
+                if audience_type and audience_type != "default":
+                    cursor.execute("""
+                    SELECT * FROM pun_cases 
+                    WHERE (audience_type = ? OR audience_type = 'default')
+                    ORDER BY quality_score DESC LIMIT ?
+                    """, (audience_type, limit))
+                else:
+                    cursor.execute("SELECT * FROM pun_cases ORDER BY quality_score DESC LIMIT ?", (limit,))
+                return [dict(r) for r in cursor.fetchall()]
+            except sqlite3.OperationalError:
+                return []
+        finally:
+            conn.close()
 
     def generate_pun_concepts(
         self,

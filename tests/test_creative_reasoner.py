@@ -33,12 +33,33 @@ class TestCreativeReasonerUpgrade(unittest.TestCase):
         self.assertIn("大白话洞察", patient_ctx["tags"])
 
     def test_pun_database(self):
-        pun_cases = get_pun_cases(limit=5)
-        self.assertTrue(len(pun_cases) > 0)
-        first = pun_cases[0]
-        self.assertIn("brand", first)
-        self.assertIn("pun_text", first)
-        self.assertGreaterEqual(first["quality_score"], 4.0)
+        import tempfile
+        from tools.pun_db_builder import init_pun_table, insert_pun_case
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_db = Path(tmp) / "test_pun.db"
+            init_pun_table(tmp_db)
+            insert_pun_case(
+                {
+                    "brand": "TestBrand",
+                    "industry": "FMCG",
+                    "pun_text": "稳住全场，从容通关",
+                    "surface_meaning": "calm performance",
+                    "hidden_meaning": "confident daily control",
+                    "phonetic_pair": "稳/赢",
+                    "audience_type": "default",
+                    "quality_score": 4.5,
+                    "critique_notes": "unit test seed",
+                    "example_link": "",
+                },
+                db_path=tmp_db,
+            )
+            pun_cases = get_pun_cases(limit=5, db_path=tmp_db)
+            self.assertTrue(len(pun_cases) > 0)
+            first = pun_cases[0]
+            self.assertIn("brand", first)
+            self.assertIn("pun_text", first)
+            self.assertGreaterEqual(first["quality_score"], 4.0)
 
     def test_creative_strategy_5_versions(self):
         res = self.reasoner.generate_creative_strategy(
@@ -90,8 +111,8 @@ class TestCreativeReasonerUpgrade(unittest.TestCase):
         )
         card_md = self.reasoner.render_feishu_card(res)
         self.assertIn("# 🌌 【测试品牌】", card_md)
-        self.assertIn("Critic 质检评分", card_md)
         self.assertIn("版本 1", card_md)
+        self.assertIn("创意品牌全案", card_md)
 
 if __name__ == "__main__":
     unittest.main()

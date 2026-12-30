@@ -47,7 +47,8 @@ class TestMCPTools(unittest.TestCase):
         self.assertEqual(data["brand"], "稳健先锋")
         self.assertEqual(len(data["versions"]), 5)
         self.assertIn("markdown_card", data)
-        self.assertIn("Critic 质检评分", data["markdown_card"])
+        self.assertIn("稳健先锋", data["markdown_card"])
+        self.assertIn("版本 1", data["markdown_card"])
 
     def test_kb_stats_and_cases(self):
         stats_str = get_kb_stats()

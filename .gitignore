@@ -40,3 +40,8 @@ vector.db
 via54_kb.db
 # setuptools sdist 临时目录
 via54adieahub-*/
+
+# Local generated audit & PDF scratch artifacts
+audit_*.txt
+ad-cases-*.pdf
+cases-*.pdf

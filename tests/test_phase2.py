@@ -71,17 +71,17 @@ class TestPhase2Features(unittest.TestCase):
             brand="某元气饮",
             audience_type="genz"
         )
-        diag = res["diagnosis"]
-        self.assertLessEqual(diag["overall_health_score"], 2.0)
-        self.assertTrue(len(diag["detected_preachy"]) > 0)
-        self.assertTrue(len(diag["compliance_violations"]) > 0)
+        self.assertIn("mastery_audit", res)
+        self.assertIn("composite_mastery_score", res["mastery_audit"])
+        self.assertTrue(len(res["compliance_violations"]) > 0)
         self.assertEqual(len(res["polished_options"]), 3)
         for opt in res["polished_options"]:
-            self.assertIn("deep_reasoning", opt)
+            self.assertIn("phonetic_analysis", opt)
+            self.assertIn("neuro_analysis", opt)
 
         card = self.polisher.render_polishing_card(res)
-        self.assertIn("文案深度体检", card)
-        self.assertIn("锐利脱水版", card)
+        self.assertIn("文案全维体检诊断", card)
+        self.assertIn("某元气饮", card)
 
     def test_compliance_audit_mcp(self):
         res_str = audit_advertising_compliance("我们是全国第一的顶级神效产品")

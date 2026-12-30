@@ -1,7 +1,7 @@
 """Tests for via54_okf — OKF v0.1 parser, serializer & bundle scanner.
 
 Run with:
-  cd /Users/david/Desktop/developments/via54ADIdeahub
+  cd <WORKSPACE_ROOT>/via54ADIdeahub
   /usr/bin/python3 -m pytest tests/test_okf.py -v
 
 Tests are deliberately written to mirror the OKF v0.1 spec section

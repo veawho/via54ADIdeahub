@@ -40,6 +40,7 @@ class MasterBookMethodologyFuser:
     def _load_books_cache(self):
         """Load books methodologies from SQLite."""
         self.books = {}
+        conn = None
         try:
             conn = sqlite3.connect(str(self.db_path))
             conn.row_factory = sqlite3.Row
@@ -59,7 +60,6 @@ class MasterBookMethodologyFuser:
                     "classic_golden_cases": json.loads(r["classic_golden_cases_json"]),
                     "algorithmic_heuristics": json.loads(r["algorithmic_heuristics_json"])
                 }
-            conn.close()
         except Exception:
             # Fallback to json file
             json_file = knowledge_file("master_copywriting_books.json")
@@ -67,6 +67,9 @@ class MasterBookMethodologyFuser:
                 data = json.loads(json_file.read_text(encoding="utf-8"))
                 for b in data.get("books", []):
                     self.books[b["book_id"]] = b
+        finally:
+            if conn is not None:
+                conn.close()
 
     def map_life_force_8(self, context_text: str) -> Dict[str, Any]:
         """Drew Eric Whitman's Life-Force 8 (LF8) biological desire mapper."""
@@ -353,6 +356,7 @@ class MasterBookMethodologyFuser:
     def fetch_relevant_divine_translations(self, keyword: str = "", limit: int = 3) -> List[Dict[str, Any]]:
         """Fetch canonical divine translations matching the keyword or random top benchmark."""
         results = []
+        conn = None
         try:
             conn = sqlite3.connect(str(self.db_path))
             conn.row_factory = sqlite3.Row
@@ -368,14 +372,17 @@ class MasterBookMethodologyFuser:
             rows = cursor.fetchall()
             for r in rows:
                 results.append(dict(r))
-            conn.close()
         except Exception:
             pass
+        finally:
+            if conn is not None:
+                conn.close()
         return results
 
     def fetch_relevant_classical_chinese(self, keyword: str = "", limit: int = 2) -> List[Dict[str, Any]]:
         """Fetch classical Chinese masterpieces matching keyword or top benchmark."""
         results = []
+        conn = None
         try:
             conn = sqlite3.connect(str(self.db_path))
             conn.row_factory = sqlite3.Row
@@ -398,14 +405,17 @@ class MasterBookMethodologyFuser:
             rows = cursor.fetchall()
             for r in rows:
                 results.append(dict(r))
-            conn.close()
         except Exception:
             pass
+        finally:
+            if conn is not None:
+                conn.close()
         return results
 
     def fetch_relevant_master_writers_quotes(self, keyword: str = "", limit: int = 3) -> List[Dict[str, Any]]:
         """Fetch Master Writers Golden Epigrams (Oscar Wilde, Shakespeare, Duras, Fitzgerald, Hemingway, Camus, Maugham, etc.)."""
         results = []
+        conn = None
         try:
             conn = sqlite3.connect(str(self.db_path))
             conn.row_factory = sqlite3.Row
@@ -421,14 +431,17 @@ class MasterBookMethodologyFuser:
             rows = cursor.fetchall()
             for r in rows:
                 results.append(dict(r))
-            conn.close()
         except Exception:
             pass
+        finally:
+            if conn is not None:
+                conn.close()
         return results
 
     def fetch_relevant_wilde_epigrams(self, keyword: str = "", limit: int = 2) -> List[Dict[str, Any]]:
         """Fetch Oscar Wilde epigrams matching keyword or top benchmark."""
         results = []
+        conn = None
         try:
             conn = sqlite3.connect(str(self.db_path))
             conn.row_factory = sqlite3.Row
@@ -453,9 +466,11 @@ class MasterBookMethodologyFuser:
             rows = cursor.fetchall()
             for r in rows:
                 results.append(dict(r))
-            conn.close()
         except Exception:
             pass
+        finally:
+            if conn is not None:
+                conn.close()
         return results
 
     def audit_wildean_paradox(self, slogan: str) -> Dict[str, Any]:

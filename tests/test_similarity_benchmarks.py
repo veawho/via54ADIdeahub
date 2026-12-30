@@ -49,9 +49,9 @@ class TestSimilarityBenchmarks(unittest.TestCase):
             self.assertIn("why_better", opt)
             self.assertIn("similarity_benchmark", opt)
             sim = opt["similarity_benchmark"]
-            self.assertIn("dimension", sim)
-            self.assertIn("matched_classic", sim)
-            self.assertIn("rationale", sim)
+            self.assertIn("similarity_dimension", sim)
+            self.assertIn("benchmark_case", sim)
+            self.assertIn("similarity_analysis", sim)
 
     def test_creative_reasoner_similarity(self):
         res = self.creative_reasoner.generate_creative_strategy(
@@ -78,10 +78,9 @@ class TestSimilarityBenchmarks(unittest.TestCase):
         self.assertGreaterEqual(len(res["polished_options"]), 3)
         for opt in res["polished_options"]:
             self.assertIn("copy", opt)
-            self.assertIn("deep_reasoning", opt)
-            self.assertIn("phonetic", opt["deep_reasoning"])
-            self.assertIn("semantic", opt["deep_reasoning"])
-            self.assertIn("intuition", opt["deep_reasoning"])
+            self.assertIn("phonetic_analysis", opt)
+            self.assertIn("neuro_analysis", opt)
+            self.assertIn("sub_audit", opt)
 
     def test_pun_engine_similarity(self):
         res = self.pun_engine.generate_pun_concepts(

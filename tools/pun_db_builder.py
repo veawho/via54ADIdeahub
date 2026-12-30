@@ -45,28 +45,30 @@ def insert_pun_case(data: Dict[str, Any], db_path: Path = DB_PATH):
     conn.close()
 
 def get_pun_cases(audience_type: str = "", min_score: float = 4.0, limit: int = 10, db_path: Path = DB_PATH) -> List[Dict[str, Any]]:
+    init_pun_table(db_path)
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    
-    if audience_type and audience_type != "default":
-        cursor.execute("""
-        SELECT * FROM pun_cases 
-        WHERE (audience_type = ? OR audience_type = "default") AND quality_score >= ?
-        ORDER BY quality_score DESC
-        LIMIT ?
-        """, (audience_type, min_score, limit))
-    else:
-        cursor.execute("""
-        SELECT * FROM pun_cases 
-        WHERE quality_score >= ?
-        ORDER BY quality_score DESC
-        LIMIT ?
-        """, (min_score, limit))
-        
-    rows = [dict(r) for r in cursor.fetchall()]
-    conn.close()
-    return rows
+    try:
+        cursor = conn.cursor()
+
+        if audience_type and audience_type != "default":
+            cursor.execute("""
+            SELECT * FROM pun_cases 
+            WHERE (audience_type = ? OR audience_type = "default") AND quality_score >= ?
+            ORDER BY quality_score DESC
+            LIMIT ?
+            """, (audience_type, min_score, limit))
+        else:
+            cursor.execute("""
+            SELECT * FROM pun_cases 
+            WHERE quality_score >= ?
+            ORDER BY quality_score DESC
+            LIMIT ?
+            """, (min_score, limit))
+
+        return [dict(r) for r in cursor.fetchall()]
+    finally:
+        conn.close()
 
 if __name__ == "__main__":
     init_pun_table()
